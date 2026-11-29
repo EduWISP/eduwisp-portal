@@ -286,6 +286,8 @@ def test_richiesta_parere_della_famiglia_e_decisione_del_docente(client, scuola,
     client.force_login(scuola["docente"])
     testo = client.get("/", follow=True).content.decode()
     assert 'class="contatore">1<' in testo
+    # ADR-0023: chi decide sa che la motivazione la vede anche lo studente
+    assert "la vede anche lo studente" in client.get(url).content.decode()
     r = client.post(url, {"azione": "approva", "motivo": ""}, follow=True)
     assert "La motivazione è obbligatoria" in r.content.decode()
     r = client.post(url, {"azione": "approva", "motivo": "Utile per le versioni"}, follow=True)

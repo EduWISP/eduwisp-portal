@@ -1,0 +1,18 @@
+{% extends "eduwisp_portal/base.html" %}
+{# SPDX-License-Identifier: AGPL-3.0-or-later #}
+{% block title %}Codice di verifica{% endblock %}
+{% block content %}
+<h1>Codice di verifica</h1>
+{% if errore %}<p class="errore" role="alert">{{ errore }}</p>{% endif %}
+{% if bloccata %}
+<p><a href="{% url 'eduwisp_portal:accedi' %}">Torna all'accesso</a></p>
+{% else %}
+<p>Apri la tua app di autenticazione e scrivi il codice di 6 cifre di EduWISP. Se non hai il telefono, usa uno dei codici di recupero.</p>
+<form method="post" class="accesso">
+  {% csrf_token %}
+  <label for="id_codice">Codice</label>
+  <input id="id_codice" name="codice" inputmode="numeric" autocomplete="one-time-code" autofocus required maxlength="20">
+  <button type="submit">Verifica</button>
+</form>
+{% endif %}
+{% endblock %}

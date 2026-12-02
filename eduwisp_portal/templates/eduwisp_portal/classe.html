@@ -25,7 +25,7 @@
 <form method="post" action="{% url 'eduwisp_portal:sblocca_app' classe.pk %}" class="filtri">
   {% csrf_token %}
   <label>Sblocca per la lezione <select name="app" required><option value="">scegli un'app</option>{% for a in app_sbloccabili %}<option value="{{ a.pk }}">{{ a.name }}</option>{% endfor %}</select></label>
-  <label>per <select name="minuti">{% for m in durate %}<option value="{{ m }}"{% if m == 60 %} selected{% endif %}>{% if m < 60 %}{{ m }} minuti{% else %}{% widthratio m 60 1 %} or{% if m == 60 %}a{% else %}e{% endif %}{% endif %}</option>{% endfor %}</select></label>
+  <label>per <select name="minuti" required><option value="">quanto tempo?</option>{% for m in durate %}<option value="{{ m }}">{% if m < 60 %}{{ m }} minuti{% else %}{% widthratio m 60 1 %} or{% if m == 60 %}a{% else %}e{% endif %}{% endif %}</option>{% endfor %}</select></label>
   <button type="submit">Sblocca</button>
 </form>
 <p class="sottotitolo">Lo sblocco vale solo per i tablet di questa classe, si chiude da solo alla scadenza (anche senza rete) ed è registrato.</p>

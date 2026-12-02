@@ -59,3 +59,6 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 LOGIN_URL = "eduwisp_portal:accedi"
 LOGIN_REDIRECT_URL = "/"
 EDUWISP_ENVIRONMENT_NOTICE = ""
+
+# Solo per i test: chiave di cifratura fissa, mai in produzione.
+EDUWISP_CIPHER_KEYS = ["AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="]

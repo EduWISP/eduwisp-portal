@@ -398,3 +398,26 @@ def test_famiglia_isolata_da_altri_studenti_e_istituti(client, scuola, richiesta
     assert client.get("/amministrazione/").status_code in (302, 403, 404)
     assert client.get("/vedi-come/").status_code in (302, 403, 404)
     assert AuditEvent.objects.filter(action=Action.ACCESS_DENIED).exists()
+
+
+def test_accesso_in_due_passaggi(client, scuola):
+    from eduwisp_users import due_passaggi, totp
+
+    preside = scuola["preside"]
+    preside.set_password("password-di-prova-123")
+    preside.save()
+    segreto, _ = due_passaggi.inizia(preside)
+    due_passaggi.conferma(preside, totp.codice(segreto, totp.passo_attuale()))
+    r = client.post("/accedi/", {"username": preside.username, "password": "password-di-prova-123"})
+    assert r.status_code == 302 and r.url == "/accedi/codice/"
+    # Con la sola password non si entra
+    assert client.get("/preside/").status_code == 302
+    r = client.post("/accedi/codice/", {"codice": "000000"})
+    assert "Codice non corretto" in r.content.decode()
+    r = client.post("/accedi/codice/", {"codice": totp.codice(segreto, totp.passo_attuale() + 1)})
+    assert r.status_code == 302
+    assert client.get("/preside/").status_code == 200
+
+
+def test_codice_senza_password_rimanda_all_accesso(client, db):
+    assert client.get("/accedi/codice/").url == "/accedi/"

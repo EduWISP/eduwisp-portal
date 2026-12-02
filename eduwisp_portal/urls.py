@@ -3,17 +3,14 @@
 from django.contrib.auth import views as auth_views
 from django.urls import path
 
-from . import views
+from . import accesso, views
 
 app_name = "eduwisp_portal"
 
 urlpatterns = [
     path("", views.home, name="home"),
-    path(
-        "accedi/",
-        auth_views.LoginView.as_view(template_name="eduwisp_portal/accedi.html"),
-        name="accedi",
-    ),
+    path("accedi/", accesso.Accedi.as_view(), name="accedi"),
+    path("accedi/codice/", accesso.accedi_codice, name="accedi_codice"),
     path("esci/", auth_views.LogoutView.as_view(next_page="eduwisp_portal:accedi"), name="esci"),
     path("ruolo/", views.scegli_ruolo, name="ruolo"),
     path("amministrazione/", views.amministrazione, name="amministrazione"),

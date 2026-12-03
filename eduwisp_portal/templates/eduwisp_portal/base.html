@@ -33,7 +33,7 @@
     {% elif mie_appartenenze|length > 1 %}
       <form method="post" action="{% url 'eduwisp_portal:ruolo' %}">{% csrf_token %}
         <label for="mio-ruolo">Ruolo</label>
-        <select id="mio-ruolo" name="membership">{% for m in mie_appartenenze %}<option value="{{ m.pk }}"{% if m.pk == vista.membership.pk %} selected{% endif %}>{{ m.get_role_display|capfirst }} · {{ m.organization }}</option>{% endfor %}</select>
+        <select id="mio-ruolo" name="membership">{% for m in mie_appartenenze %}<option value="{{ m.pk }}"{% if m.pk == vista.membership.pk %} selected{% endif %}>{% if m.is_deputy_head %}Vicepreside{% else %}{{ m.get_role_display|capfirst }}{% endif %} · {{ m.organization }}</option>{% endfor %}</select>
         <button type="submit">Cambia</button>
       </form>
     {% elif vista.organization %}

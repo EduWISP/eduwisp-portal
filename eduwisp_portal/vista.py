@@ -43,6 +43,8 @@ class Vista:
 
     @property
     def role_label(self):
+        if self.membership is not None and self.membership.is_deputy_head:
+            return "Vicepreside"
         return RUOLI[self.role][0] if self.role in RUOLI else ""
 
 

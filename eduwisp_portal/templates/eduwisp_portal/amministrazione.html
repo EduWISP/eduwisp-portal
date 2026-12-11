@@ -5,9 +5,9 @@
 <h1>Amministrazione della piattaforma</h1>
 <p class="sottotitolo">Visibile solo agli amministratori di sistema. Tutti gli istituti e tutte le impostazioni.</p>
 <div class="azioni">
-  <a class="pulsante" href="{% url 'admin:eduwisp_users_organization_add' %}">Aggiungi un istituto</a>
-  <a class="pulsante secondario" href="{% url 'admin:index' %}">Impostazioni e dati</a>
-  <a class="pulsante secondario" href="{% url 'admin:eduwisp_audit_auditevent_changelist' %}">Registro delle operazioni</a>
+  <a class="pulsante" href="{% url 'school_admin:eduwisp_users_organization_add' %}">Aggiungi un istituto</a>
+  <a class="pulsante secondario" href="{% url 'school_admin:index' %}">Impostazioni e dati</a>
+  <a class="pulsante secondario" href="{% url 'school_admin:eduwisp_audit_auditevent_changelist' %}">Registro delle operazioni</a>
 </div>
 <h2>Istituti</h2>
 <table>
@@ -16,7 +16,7 @@
   {% for r in istituti %}
     <tr><td>{{ r.istituto.name }}</td><td>{% if r.istituto.is_active %}<span class="stato ok">attivo</span>{% else %}<span class="stato">disattivato</span>{% endif %}</td>
     <td class="num">{{ r.classi }}</td><td class="num">{{ r.studenti }}</td><td class="num">{{ r.dispositivi }}</td>
-    <td><a href="{% url 'admin:eduwisp_users_organization_change' r.istituto.pk %}">Configura</a></td></tr>
+    <td><a href="{% url 'school_admin:eduwisp_users_organization_change' r.istituto.pk %}">Configura</a></td></tr>
   {% empty %}<tr><td colspan="6">Nessun istituto: aggiungine uno.</td></tr>{% endfor %}
   </tbody>
 </table>

@@ -22,7 +22,7 @@
   <nav>
     {% if user.is_superuser and not vista.vedi_come %}
       <a href="{% url 'eduwisp_portal:amministrazione' %}">Amministrazione</a>
-      <a href="{% url 'admin:index' %}">Impostazioni</a>
+      <a href="{% url 'school_admin:index' %}">Impostazioni</a>
       <form class="menu-vedi-come" method="get" action="{% url 'eduwisp_portal:vedi_come' %}">
         <label for="ruolo-vedi-come">Vedi come</label>
         <select id="ruolo-vedi-come" name="ruolo">

@@ -80,7 +80,7 @@ def test_vedi_come_in_sola_lettura_e_registrato(client, scuola, admin_user):
     assert client.get("/amministrazione/").status_code == 302
 
     # Nessuna modifica possibile, nemmeno nell'amministrazione di Django
-    r = client.post("/admin/eduwisp_users/organization/add/", {"name": "X", "slug": "x"})
+    r = client.post("/school/eduwisp_users/organization/add/", {"name": "X", "slug": "x"})
     assert r.status_code == 403
     assert not Organization.objects.filter(slug="x").exists()
 
@@ -233,9 +233,9 @@ def test_account_demo_in_sola_lettura(client, scuola, settings):
     testo = client.get("/", follow=True).content.decode()
     assert "in sola lettura" in testo and "Amministrazione della piattaforma" in testo
     # Nessuna modifica, nemmeno nell'amministrazione di Django
-    r = client.post("/admin/eduwisp_users/organization/add/", {"name": "X", "slug": "x"})
+    r = client.post("/school/eduwisp_users/organization/add/", {"name": "X", "slug": "x"})
     assert r.status_code == 403 and not Organization.objects.filter(slug="x").exists()
-    assert client.post("/admin/password_change/", {}).status_code == 403
+    assert client.post("/school/password_change/", {}).status_code == 403
     # Il «vedi come» resta possibile, in sola lettura
     r = client.post("/vedi-come/", {"ruolo": "teacher", "membership": scuola["m_docente"].pk})
     assert r.status_code == 302

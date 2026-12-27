@@ -2,6 +2,8 @@
 
 ## Non rilasciato / Unreleased
 
+- Link «Sicurezza» nella barra in alto, verso la pagina della verifica in due passaggi del modulo base (ADR-0025). / *"Security" link to the two-step verification page.*
+
 - Il vicepreside vede l'area del dirigente, con il suo titolo. / *Deputy head sees the head teacher's area.*
 - Sblocco per la classe: la durata va scelta ogni volta. / *The unlock duration must be chosen each time.*
 - Prototipo v0 (ADR-0018): pagine per dirigente, docente e famiglia; area dell'amministratore di sistema con gli istituti; menu «Vedi come» in sola lettura, con avviso, motivo e registrazione in eduwisp-audit; accessi fuori ambito 404 e registrati; scelta del ruolo per chi ne ha più di uno. / *v0 prototype: head teacher, teacher and family pages; platform admin area; read-only audited "view as".*

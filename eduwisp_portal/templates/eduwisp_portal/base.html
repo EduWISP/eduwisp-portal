@@ -43,6 +43,7 @@
       <a href="{% url 'eduwisp_portal:richieste' %}">Richieste di app{% if richieste_in_attesa %} <span class="contatore">{{ richieste_in_attesa }}</span>{% endif %}</a>
     {% endif %}
     {% if not vista.vedi_come %}
+    {% url 'eduwisp_users:sicurezza' as url_sicurezza %}{% if url_sicurezza %}<a href="{{ url_sicurezza }}">Sicurezza</a>{% endif %}
     <form method="post" action="{% url 'eduwisp_portal:esci' %}">{% csrf_token %}<button type="submit" class="link">Esci ({{ user.username }})</button></form>
     {% endif %}
   </nav>

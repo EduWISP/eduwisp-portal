@@ -3,7 +3,7 @@
 from django.contrib.auth import views as auth_views
 from django.urls import path
 
-from . import accesso, views
+from . import accesso, segnalazioni, views
 
 app_name = "eduwisp_portal"
 
@@ -22,6 +22,7 @@ urlpatterns = [
     path("classe/<int:pk>/sblocca/", views.sblocca_app, name="sblocca_app"),
     path("sblocco/<int:pk>/termina/", views.termina_sblocco, name="termina_sblocco"),
     path("famiglia/", views.famiglia, name="famiglia"),
+    path("famiglia/<int:pk>/segnala/", segnalazioni.segnala, name="segnala"),
     path("richieste/", views.richieste, name="richieste"),
     path("richieste/<int:pk>/", views.richiesta, name="richiesta"),
 ]

@@ -16,6 +16,7 @@ INSTALLED_APPS = [
     "eduwisp_audit",
     "eduwisp_apps",
     "eduwisp_portal",
+    "eduwisp_wellbeing",
     "rest_framework",
     "django.contrib.admin",
     "django.contrib.auth",

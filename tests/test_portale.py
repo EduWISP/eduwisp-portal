@@ -421,3 +421,36 @@ def test_accesso_in_due_passaggi(client, scuola):
 
 def test_codice_senza_password_rimanda_all_accesso(client, db):
     assert client.get("/accedi/codice/").url == "/accedi/"
+
+
+def test_genitore_segnala_alla_scuola(client, scuola):
+    from eduwisp_wellbeing.models import Report
+
+    client.force_login(scuola["genitore"])
+    figlio = scuola["figlio"]
+    assert "Segnala alla scuola" in client.get("/famiglia/").content.decode()
+    pagina = client.get(f"/famiglia/{figlio.pk}/segnala/").content.decode()
+    assert "Docente" in pagina
+    r = client.post(
+        f"/famiglia/{figlio.pk}/segnala/",
+        {"tipo": "bullismo", "testo": "prese in giro", "dove": "online"},
+    )
+    assert r.status_code == 302 and Report.objects.count() == 1
+    # Docente obbligatorio per la segnalazione su un docente; testo obbligatorio.
+    r = client.post(f"/famiglia/{figlio.pk}/segnala/", {"tipo": "docente", "testo": "x"})
+    assert "Scegli il docente" in r.content.decode()
+    r = client.post(f"/famiglia/{figlio.pk}/segnala/", {"tipo": "bullismo", "testo": " "})
+    assert "Scrivi cosa" in r.content.decode()
+    r = client.post(
+        f"/famiglia/{figlio.pk}/segnala/",
+        {"tipo": "docente", "testo": "urla", "docente": scuola["docente"].pk},
+    )
+    assert r.status_code == 302 and Report.objects.count() == 2
+    assert "Le tue segnalazioni" in client.get("/famiglia/").content.decode()
+    # Solo per i propri figli.
+    assert client.get(f"/famiglia/{scuola['altro'].pk}/segnala/").status_code == 404
+
+
+def test_docente_non_puo_usare_la_pagina_del_genitore(client, scuola):
+    client.force_login(scuola["docente"])
+    assert client.get(f"/famiglia/{scuola['figlio'].pk}/segnala/").status_code == 404

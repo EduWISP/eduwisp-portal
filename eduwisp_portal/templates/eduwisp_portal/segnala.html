@@ -1,0 +1,35 @@
+{% extends "eduwisp_portal/base.html" %}
+{# SPDX-License-Identifier: AGPL-3.0-or-later #}
+{% block title %}Segnala alla scuola{% endblock %}
+{% block content %}
+<h1>Segnala alla scuola</h1>
+<p class="sottotitolo">Per {{ figlio.display_name }}.</p>
+{% if errore %}<p class="errore">{{ errore }}</p>{% endif %}
+<form method="post" class="scheda">
+  {% csrf_token %}
+  <fieldset>
+    <legend>Che cosa vuoi segnalare?</legend>
+    <label><input type="radio" name="tipo" value="bullismo" {% if dati.tipo != "docente" %}checked{% endif %}> Bullismo o cyberbullismo</label>
+    <p class="nota">Arriva al referente per il bullismo, al coordinatore di classe, al dirigente e ai vicepresidi. Non la vedono gli altri docenti né le altre famiglie.</p>
+    <label><input type="radio" name="tipo" value="docente" {% if dati.tipo == "docente" %}checked{% endif %}> Il comportamento di un docente</label>
+    <p class="nota">Arriva al dirigente, ai vicepresidi e al coordinatore di classe. Il docente segnalato non la vede.</p>
+  </fieldset>
+  <label>Docente (solo per la segnalazione su un docente)
+    <select name="docente">
+      <option value="">—</option>
+      {% for d in docenti %}<option value="{{ d.id }}" {% if dati.docente == d.id|stringformat:"s" %}selected{% endif %}>{{ d.name }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>Dove (facoltativo)
+    <select name="dove">
+      <option value="">—</option>
+      {% for v, t in luoghi %}<option value="{{ v }}" {% if dati.dove == v %}selected{% endif %}>{{ t }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>Da quando (facoltativo) <input name="da_quando" maxlength="100" value="{{ dati.da_quando|default:'' }}"></label>
+  <label>Cosa è successo <textarea name="testo" rows="6" maxlength="4000" required>{{ dati.testo|default:'' }}</textarea></label>
+  <p class="nota">Il testo è conservato cifrato e cancellato un anno dopo la chiusura.</p>
+  <button type="submit">Invia alla scuola</button>
+  <a href="{% url 'eduwisp_portal:famiglia' %}">Annulla</a>
+</form>
+{% endblock %}

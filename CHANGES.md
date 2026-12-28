@@ -2,6 +2,8 @@
 
 ## Non rilasciato / Unreleased
 
+- «Segnala alla scuola» per i genitori (ADR-0043): dalla pagina della famiglia, bullismo o comportamento di un docente della classe, con l'elenco «Le tue segnalazioni» e il loro stato. Compare solo se è installato eduwisp-wellbeing.
+
 - Link «Sicurezza» nella barra in alto, verso la pagina della verifica in due passaggi del modulo base (ADR-0025). / *"Security" link to the two-step verification page.*
 
 - Il vicepreside vede l'area del dirigente, con il suo titolo. / *Deputy head sees the head teacher's area.*

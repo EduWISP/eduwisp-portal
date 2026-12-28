@@ -365,6 +365,8 @@ def termina_sblocco(request, pk):
 @login_required
 def famiglia(request):
     vista = _vista_con_ruolo(request, Role.GUARDIAN)
+    from . import segnalazioni  # import qui: segnalazioni usa le funzioni di questo modulo
+
     figli = students_for_guardian(vista.user).filter(organization=vista.organization)
     schede = []
     for figlio in figli.order_by("display_name"):
@@ -401,6 +403,8 @@ def famiglia(request):
             "schede": schede,
             "maggiorenni": maggiorenni,
             "limite": timezone.now() - timedelta(hours=ORE_SENZA_CONTATTO),
+            "segnalazioni_attive": segnalazioni.attivo() and not vista.vedi_come,
+            "segnalazioni": segnalazioni.segnalazioni_del_genitore(vista),
         },
     )
 

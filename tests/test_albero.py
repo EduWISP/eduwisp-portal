@@ -44,3 +44,26 @@ def test_schede_e_plessi_inesistenti(client, scuola):
     assert client.get("/scuola/qualcosa/").status_code == 404
     assert client.get("/scuola/plesso/99999/").status_code == 404
     assert client.get(f"/scuola/classe/{scuola['c1a'].pk}/segreti/").status_code == 404
+
+
+@pytest.mark.django_db
+def test_richieste_e_planimetrie(client, scuola):
+    from eduwisp_school.models import FloorPlan, PlanZone
+
+    sede = scuola["c1a"].section.site
+    pianta = FloorPlan.objects.create(
+        organization=scuola["org"], site=sede, name="Piano terra", width_m=20, height_m=10
+    )
+    PlanZone.objects.create(
+        organization=scuola["org"],
+        plan=pianta,
+        name="Bagni lato palestra",
+        polygon=[[0, 0], [2, 0], [2, 2]],
+    )
+    client.force_login(scuola["preside"])
+    assert "Nessuna richiesta" in client.get("/scuola/richieste/").content.decode()
+    html = client.get(f"/scuola/plesso/{sede.pk}/planimetrie/").content.decode()
+    assert "Piano terra" in html and "Bagni lato palestra" in html and "<svg" in html
+    # Il docente vede le piante del suo plesso, non quelle di un plesso senza sue classi.
+    client.force_login(scuola["docente"])
+    assert client.get(f"/scuola/plesso/{sede.pk}/planimetrie/").status_code == 200

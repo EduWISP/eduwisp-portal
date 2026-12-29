@@ -23,7 +23,29 @@
   {% endfor %}
   </tbody>
 </table>
-{% else %}
+{% elif scheda == "dispositivi" %}
 {% include "eduwisp_portal/albero/_dispositivi.html" %}
+{% elif scheda == "planimetrie" %}
+{% for p in planimetrie %}
+<h2>{{ p.pianta.name }} <span class="nota">piano {{ p.pianta.floor }}</span></h2>
+{{ p.disegno }}
+{% empty %}
+<p>Nessuna planimetria per questo plesso. L'amministratore IT la carica dalle impostazioni (DXF, SVG, PDF o immagine).</p>
+{% endfor %}
+{% else %}
+<table>
+  <thead><tr><th>App</th><th>Classe</th><th>Chiesta il</th><th>Stato</th><th></th></tr></thead>
+  <tbody>
+  {% for r in richieste %}
+    <tr><td>{{ r.name|default:r.identifier }}</td>
+      <td>{% if r.school_class %}{% if r.school_class.year_number %}{{ r.school_class.year_number }}ª {% endif %}{{ r.school_class.section.name }}{% else %}—{% endif %}</td>
+      <td>{{ r.created_at|date:"j M Y" }}</td>
+      <td>{% if r.status == "pending" %}<span class="stato arancio">In attesa</span>{% elif r.status == "approved" %}<span class="stato verde">Approvata</span>{% else %}<span class="stato rosso">{{ r.get_status_display|capfirst }}</span>{% endif %}</td>
+      <td><a href="{% url 'eduwisp_portal:richiesta' r.pk %}">Apri</a></td></tr>
+  {% empty %}
+    <tr><td colspan="5">Nessuna richiesta.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
 {% endif %}
 </div>

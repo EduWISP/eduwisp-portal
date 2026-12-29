@@ -10,12 +10,16 @@ classi; il resto risponde 404 come le pagine di prima.
 from datetime import timedelta
 
 from django.contrib.auth.decorators import login_required
+from django.db.models import Case, When
 from django.http import Http404
 from django.shortcuts import render
 from django.utils import timezone
+from eduwisp_apps.models import RequestStatus
+from eduwisp_apps.requests import visible_requests
 from eduwisp_audit.models import AuditEvent
 from eduwisp_devices.models import DeviceAssignment
-from eduwisp_school.models import SchoolClass, Site, Student
+from eduwisp_school.admin import disegno
+from eduwisp_school.models import FloorPlan, SchoolClass, Site, Student
 from eduwisp_school.queries import classes_for_teacher
 from eduwisp_users.models import Role
 
@@ -33,7 +37,16 @@ from .views import (
 )
 from .vista import vista_corrente
 
-SCHEDE_ISTITUTO = [("riepilogo", "Riepilogo"), ("dispositivi", "Dispositivi")]
+SCHEDE_ISTITUTO = [
+    ("riepilogo", "Riepilogo"),
+    ("dispositivi", "Dispositivi"),
+    ("richieste", "Richieste di app"),
+]
+SCHEDE_PLESSO = [
+    ("riepilogo", "Riepilogo"),
+    ("dispositivi", "Dispositivi"),
+    ("planimetrie", "Planimetrie"),
+]
 SCHEDE_CLASSE = [("studenti", "Studenti"), ("dispositivi", "Dispositivi"), ("app", "App")]
 
 
@@ -110,15 +123,23 @@ def istituto(request, scheda="riepilogo"):
             classi.order_by("section__site__name", "section__name", "year_number")
         )
         contesto |= {"righe": righe, "totali": _totali(righe)}
-    else:
+    elif scheda == "dispositivi":
         contesto["dispositivi"] = _dispositivi(classi)
+    else:
+        contesto["richieste"] = (
+            visible_requests(vista.user, vista.role, vista.organization)
+            .select_related("school_class", "school_class__section")
+            .order_by(Case(When(status=RequestStatus.IN_ATTESA, then=0), default=1), "-created_at")[
+                :100
+            ]
+        )
     return _pagina(request, vista, "eduwisp_portal/albero/_istituto.html", contesto)
 
 
 @login_required
 def plesso(request, pk, scheda="riepilogo"):
     vista = _vista(request)
-    if scheda not in dict(SCHEDE_ISTITUTO):
+    if scheda not in dict(SCHEDE_PLESSO):
         raise Http404
     p = Site.objects.filter(organization=vista.organization, pk=pk).first()
     if p is None:
@@ -126,14 +147,21 @@ def plesso(request, pk, scheda="riepilogo"):
     classi = _classi(vista).filter(section__site=p)
     if vista.role != Role.SCHOOL_ADMIN and not classi.exists():
         _fuori_ambito(vista, f"plesso {pk}")
-    contesto = {"oggetto": "plesso", "plesso": p, "scheda": scheda, "schede": SCHEDE_ISTITUTO}
+    contesto = {"oggetto": "plesso", "plesso": p, "scheda": scheda, "schede": SCHEDE_PLESSO}
     if scheda == "riepilogo":
         righe = _riepilogo_classi(
             classi.order_by("section__site__name", "section__name", "year_number")
         )
         contesto |= {"righe": righe, "totali": _totali(righe)}
-    else:
+    elif scheda == "dispositivi":
         contesto["dispositivi"] = _dispositivi(classi)
+    else:
+        contesto["planimetrie"] = [
+            {"pianta": f, "disegno": disegno(f)}
+            for f in FloorPlan.objects.filter(organization=vista.organization, site=p)
+            .prefetch_related("zones", "beacons")
+            .order_by("floor", "name")
+        ]
     return _pagina(request, vista, "eduwisp_portal/albero/_istituto.html", contesto)
 
 

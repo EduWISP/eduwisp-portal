@@ -1,15 +1,16 @@
 {% extends "eduwisp_portal/base.html" %}
 {# SPDX-License-Identifier: AGPL-3.0-or-later #}
-{% block title %}Accedi{% endblock %}
+{% load i18n %}
+{% block title %}{% translate "Accedi" %}{% endblock %}
 {% block content %}
-<h1>Accedi a EduWISP</h1>
-{% if accesso_demo %}<p class="conferma">Ambiente di prova con soli dati fittizi: accedi con utente <strong>demo</strong> e password <strong>demo</strong>. L'account è in sola lettura; dal menu «Vedi come» puoi guardare l'interfaccia come dirigente, docente o famiglia.</p>{% endif %}
+<h1>{% translate "Accedi a EduWISP" %}</h1>
+{% if accesso_demo %}<p class="conferma">{% blocktranslate %}Ambiente di prova con soli dati fittizi: accedi con utente <strong>demo</strong> e password <strong>demo</strong>. L'account è in sola lettura; dal menu «Vedi come» puoi guardare l'interfaccia come dirigente, docente o famiglia.{% endblocktranslate %}</p>{% endif %}
 <form method="post" class="accesso">
   {% csrf_token %}
-  {% if form.errors %}<p class="errore" role="alert">Nome utente o password non corretti.</p>{% endif %}
-  <label for="id_username">Nome utente</label>{{ form.username }}
-  <label for="id_password">Password</label>{{ form.password }}
+  {% if form.errors %}<p class="errore" role="alert">{% translate "Nome utente o password non corretti." %}</p>{% endif %}
+  <label for="id_username">{% translate "Nome utente" %}</label>{{ form.username }}
+  <label for="id_password">{% translate "Password" %}</label>{{ form.password }}
   <input type="hidden" name="next" value="{{ next }}">
-  <button type="submit">Accedi</button>
+  <button type="submit">{% translate "Accedi" %}</button>
 </form>
 {% endblock %}

@@ -10,6 +10,7 @@ un'altra persona, in sola lettura; inizio e fine sono registrati in eduwisp-audi
 from dataclasses import dataclass
 
 from django.utils import timezone
+from django.utils.translation import gettext, gettext_lazy
 from eduwisp_audit.log import record
 from eduwisp_audit.models import Action
 from eduwisp_users.models import Membership, Role
@@ -19,9 +20,9 @@ SESSION_RUOLO = "eduwisp_ruolo"
 
 # Ruoli con una propria area nel portale, nell'ordine del menu «Vedi come».
 RUOLI = {
-    Role.SCHOOL_ADMIN: ("Dirigente (preside)", "eduwisp_portal:preside"),
-    Role.TEACHER: ("Docente", "eduwisp_portal:docente"),
-    Role.GUARDIAN: ("Famiglia", "eduwisp_portal:famiglia"),
+    Role.SCHOOL_ADMIN: (gettext_lazy("Dirigente (preside)"), "eduwisp_portal:preside"),
+    Role.TEACHER: (gettext_lazy("Docente"), "eduwisp_portal:docente"),
+    Role.GUARDIAN: (gettext_lazy("Famiglia"), "eduwisp_portal:famiglia"),
 }
 
 
@@ -44,7 +45,7 @@ class Vista:
     @property
     def role_label(self):
         if self.membership is not None and self.membership.is_deputy_head:
-            return "Vicepreside"
+            return gettext("Vicepreside")
         return RUOLI[self.role][0] if self.role in RUOLI else ""
 
 

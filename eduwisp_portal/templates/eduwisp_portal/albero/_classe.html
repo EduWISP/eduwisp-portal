@@ -1,28 +1,29 @@
 {# SPDX-License-Identifier: AGPL-3.0-or-later #}
-<h1>Classe {% if classe.year_number %}{{ classe.year_number }}ª {% endif %}{{ classe.section.name }} <span class="nota">{{ classe.section.site.name }} · {{ classe.school_year }}</span></h1>
+{% load i18n %}
+<h1>{% with c=classe %}{% if c.year_number %}{% blocktranslate with anno=c.year_number sezione=c.section.name %}Classe {{ anno }}ª {{ sezione }}{% endblocktranslate %}{% else %}{% blocktranslate with sezione=c.section.name %}Classe {{ sezione }}{% endblocktranslate %}{% endif %}{% endwith %} <span class="nota">{{ classe.section.site.name }} · {{ classe.school_year }}</span></h1>
 {% include "eduwisp_portal/albero/_schede.html" %}
 <div role="tabpanel">
 {% if scheda == "studenti" %}
 <table>
-  <thead><tr><th>Studente</th></tr></thead>
-  <tbody>{% for s in studenti %}<tr><td>{{ s.display_name }}</td></tr>{% empty %}<tr><td>Nessuno studente.</td></tr>{% endfor %}</tbody>
+  <thead><tr><th>{% translate "Studente" %}</th></tr></thead>
+  <tbody>{% for s in studenti %}<tr><td>{{ s.display_name }}</td></tr>{% empty %}<tr><td>{% translate "Nessuno studente." %}</td></tr>{% endfor %}</tbody>
 </table>
 {% elif scheda == "dispositivi" %}
 {% include "eduwisp_portal/albero/_dispositivi.html" %}
 {% else %}
-<h2>App consentite</h2>
+<h2>{% translate "App consentite" %}</h2>
 <ul class="elenco">
-{% for a in app_consentite %}<li>{{ a.name }}{% if a.pk in obbligatorie %} <span class="stato verde">obbligatoria</span>{% endif %}</li>
-{% empty %}<li>Nessuna app indicata dalla scuola.</li>{% endfor %}
+{% for a in app_consentite %}<li>{{ a.name }}{% if a.pk in obbligatorie %} <span class="stato verde">{% translate "obbligatoria" %}</span>{% endif %}</li>
+{% empty %}<li>{% translate "Nessuna app indicata dalla scuola." %}</li>{% endfor %}
 </ul>
 {% if sblocchi %}
-<h2>Sbloccate ora</h2>
+<h2>{% translate "Sbloccate ora" %}</h2>
 <table>
-  <thead><tr><th>App</th><th>Fino alle</th><th>Da</th><th></th></tr></thead>
+  <thead><tr><th>{% translate "App" %}</th><th>{% translate "Fino alle" %}</th><th>{% translate "Da" %}</th><th></th></tr></thead>
   <tbody>
   {% for s in sblocchi %}
     <tr><td>{{ s.app.name }}</td><td>{{ s.ends_at|time:"H:i" }}</td><td>{{ s.teacher.get_full_name|default:s.teacher.username|default:"—" }}</td>
-    <td>{% if vista.role == "teacher" and not vista.vedi_come %}<form method="post" action="{% url 'eduwisp_portal:termina_sblocco' s.pk %}" class="in-riga">{% csrf_token %}<input type="hidden" name="torna" value="{{ request.path }}"><button class="secondario">Blocca ora</button></form>{% endif %}</td></tr>
+    <td>{% if vista.role == "teacher" and not vista.vedi_come %}<form method="post" action="{% url 'eduwisp_portal:termina_sblocco' s.pk %}" class="in-riga">{% csrf_token %}<input type="hidden" name="torna" value="{{ request.path }}"><button class="secondario">{% translate "Blocca ora" %}</button></form>{% endif %}</td></tr>
   {% endfor %}
   </tbody>
 </table>
@@ -30,13 +31,13 @@
 {% if app_sbloccabili and not vista.vedi_come %}
 <form method="post" action="{% url 'eduwisp_portal:sblocca_app' classe.pk %}" class="modulo in-riga">{% csrf_token %}
   <input type="hidden" name="torna" value="{{ request.path }}">
-  <label for="app">Sblocca per la lezione</label>
-  <select id="app" name="app" required><option value="">scegli un'app</option>{% for a in app_sbloccabili %}<option value="{{ a.pk }}">{{ a.name }}</option>{% endfor %}</select>
-  <label for="minuti">per</label>
-  <select id="minuti" name="minuti" required><option value="">quanto tempo?</option>{% for m in durate %}<option value="{{ m }}">{{ m }} minuti</option>{% endfor %}</select>
-  <button>Sblocca</button>
+  <label for="app">{% translate "Sblocca per la lezione" %}</label>
+  <select id="app" name="app" required><option value="">{% translate "scegli un'app" %}</option>{% for a in app_sbloccabili %}<option value="{{ a.pk }}">{{ a.name }}</option>{% endfor %}</select>
+  <label for="minuti">{% translate "per" %}</label>
+  <select id="minuti" name="minuti" required><option value="">{% translate "quanto tempo?" %}</option>{% for m in durate %}<option value="{{ m }}">{% blocktranslate %}{{ m }} minuti{% endblocktranslate %}</option>{% endfor %}</select>
+  <button>{% translate "Sblocca" %}</button>
 </form>
-<p class="nota">Vale solo per i tablet di questa classe, si chiude da solo alla scadenza ed è registrato.</p>
+<p class="nota">{% translate "Vale solo per i tablet di questa classe, si chiude da solo alla scadenza ed è registrato." %}</p>
 {% endif %}
 {% endif %}
 </div>

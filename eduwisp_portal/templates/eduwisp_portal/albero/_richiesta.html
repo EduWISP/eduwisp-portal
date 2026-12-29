@@ -1,31 +1,32 @@
 {# SPDX-License-Identifier: AGPL-3.0-or-later #}
+{% load i18n %}
 <h1>{{ r.name|default:r.identifier }}</h1>
-<p class="nota"><code>{{ r.identifier }}</code> · chiesta da {{ r.student.display_name }}{% if r.school_class %} ({{ r.school_class }}){% endif %} il {{ r.created_at|date:"j/n/Y H:i" }}</p>
-{% if r.note %}<p><strong>Motivazione dello studente:</strong> {{ r.note }}</p>{% endif %}
-<h2>Pareri della famiglia</h2>
-{% for p in r.opinions.all %}<p><span class="stato verde">Favorevole</span> {{ p.guardian.get_full_name|default:p.guardian.username }} · {{ p.created_at|date:"j/n/Y H:i" }}<br>{{ p.reason }}</p>
-{% empty %}<p>Nessun parere.</p>{% endfor %}
+<p class="nota"><code>{{ r.identifier }}</code> · {% blocktranslate with chi=r.student.display_name il=r.created_at|date:"j/n/Y H:i" %}chiesta da {{ chi }} il {{ il }}{% endblocktranslate %}{% if r.school_class %} ({{ r.school_class }}){% endif %}</p>
+{% if r.note %}<p><strong>{% translate "Motivazione dello studente:" %}</strong> {{ r.note }}</p>{% endif %}
+<h2>{% translate "Pareri della famiglia" %}</h2>
+{% for p in r.opinions.all %}<p><span class="stato verde">{% translate "Favorevole" %}</span> {{ p.guardian.get_full_name|default:p.guardian.username }} · {{ p.created_at|date:"j/n/Y H:i" }}<br>{{ p.reason }}</p>
+{% empty %}<p>{% translate "Nessun parere." %}</p>{% endfor %}
 {% if puo_dare_parere %}
 <form method="post" action="{% url 'eduwisp_portal:richiesta' r.pk %}" class="modulo lungo">{% csrf_token %}
   <input type="hidden" name="azione" value="parere"><input type="hidden" name="torna" value="{{ request.path }}">
-  <label for="motivo-parere">Parere favorevole: motivazione (obbligatoria)</label>
+  <label for="motivo-parere">{% translate "Parere favorevole: motivazione (obbligatoria)" %}</label>
   <textarea id="motivo-parere" name="motivo" required maxlength="1000"></textarea>
-  <button type="submit">Do parere favorevole</button>
+  <button type="submit">{% translate "Do parere favorevole" %}</button>
 </form>
 {% endif %}
-<h2>Decisione</h2>
+<h2>{% translate "Decisione" %}</h2>
 {% if r.status == "pending" %}
-  <p><span class="stato arancio">In attesa</span> Decide un docente della classe; il coordinatore e il dirigente vedono la richiesta.</p>
+  <p><span class="stato arancio">{% translate "In attesa" %}</span> {% translate "Decide un docente della classe; il coordinatore e il dirigente vedono la richiesta." %}</p>
   {% if puo_decidere %}
   <form method="post" action="{% url 'eduwisp_portal:richiesta' r.pk %}" class="modulo lungo">{% csrf_token %}
     <input type="hidden" name="torna" value="{{ request.path }}">
-    <label for="motivo-decisione">Motivazione (obbligatoria, la vede anche lo studente)</label>
+    <label for="motivo-decisione">{% translate "Motivazione (obbligatoria, la vede anche lo studente)" %}</label>
     <textarea id="motivo-decisione" name="motivo" required maxlength="1000"></textarea>
-    <button type="submit" name="azione" value="approva">Approva per questo studente</button>
-    <button type="submit" name="azione" value="respingi" class="secondario">Respingi</button>
+    <button type="submit" name="azione" value="approva">{% translate "Approva per questo studente" %}</button>
+    <button type="submit" name="azione" value="respingi" class="secondario">{% translate "Respingi" %}</button>
   </form>
   {% endif %}
 {% else %}
-<p>{% if r.status == "approved" %}<span class="stato verde">Approvata</span>{% else %}<span class="stato rosso">Respinta</span>{% endif %}
-  {% if r.decided_by %} da {{ r.decided_by.get_full_name|default:r.decided_by.username }}{% endif %} il {{ r.decided_at|date:"j/n/Y H:i" }}<br>{{ r.decision_reason }}</p>
+<p>{% if r.status == "approved" %}<span class="stato verde">{% translate "Approvata" %}</span>{% else %}<span class="stato rosso">{% translate "Respinta" %}</span>{% endif %}
+  {% if r.decided_by %} {% blocktranslate with chi=r.decided_by.get_full_name|default:r.decided_by.username %}da {{ chi }}{% endblocktranslate %}{% endif %} {% blocktranslate with il=r.decided_at|date:"j/n/Y H:i" %}il {{ il }}{% endblocktranslate %}<br>{{ r.decision_reason }}</p>
 {% endif %}

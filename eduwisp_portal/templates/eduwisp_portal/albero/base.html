@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 {# SPDX-License-Identifier: AGPL-3.0-or-later #}
+{% load i18n %}
 {% load static %}
-<html lang="it">
+{% get_current_language as lingua %}<html lang="{{ lingua }}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -11,35 +12,36 @@
 <script src="{% static 'eduwisp_portal/albero.js' %}" defer></script>
 </head>
 <body>
-<a class="salta" href="#contenuto">Vai al contenuto</a>
+<a class="salta" href="#contenuto">{% translate "Vai al contenuto" %}</a>
 <header class="testata">
   <strong>EduWISP Scuola</strong>
   <span class="chi">{{ vista.user.get_full_name|default:vista.user.get_username }} · {{ vista.role_label }}</span>
   {% if vista.role == "school_admin" or vista.role == "teacher" %}
   <form class="cerca" role="search" method="get" action="{% url 'eduwisp_portal:scuola_cerca' %}">
-    <label for="cerca" class="nascosto">Cerca studente, classe o dispositivo</label>
-    <input id="cerca" name="q" type="search" placeholder="Cerca studente, classe, dispositivo" value="{{ q|default:'' }}" minlength="2" maxlength="60">
+    <label for="cerca" class="nascosto">{% translate "Cerca studente, classe o dispositivo" %}</label>
+    <input id="cerca" name="q" type="search" placeholder="{% translate "Cerca studente, classe, dispositivo" %}" value="{{ q|default:'' }}" minlength="2" maxlength="60">
   </form>
   {% endif %}
   {% if mie_appartenenze|length > 1 %}
   <form method="post" action="{% url 'eduwisp_portal:ruolo' %}">{% csrf_token %}
-    <label for="mio-ruolo" class="nascosto">Ruolo</label>
-    <select id="mio-ruolo" name="membership">{% for m in mie_appartenenze %}<option value="{{ m.pk }}"{% if m.pk == vista.membership.pk %} selected{% endif %}>{% if m.is_deputy_head %}Vicepreside{% else %}{{ m.get_role_display|capfirst }}{% endif %} · {{ m.organization }}</option>{% endfor %}</select>
-    <button class="link">Cambia</button>
+    <label for="mio-ruolo" class="nascosto">{% translate "Ruolo" %}</label>
+    <select id="mio-ruolo" name="membership">{% for m in mie_appartenenze %}<option value="{{ m.pk }}"{% if m.pk == vista.membership.pk %} selected{% endif %}>{% if m.is_deputy_head %}{% translate "Vicepreside" %}{% else %}{{ m.get_role_display|capfirst }}{% endif %} · {{ m.organization }}</option>{% endfor %}</select>
+    <button class="link">{% translate "Cambia" %}</button>
   </form>
   {% endif %}
-  {% if user.is_superuser and not vista.vedi_come %}<a href="{% url 'eduwisp_portal:amministrazione' %}">Amministrazione</a>{% endif %}
-  {% url 'eduwisp_users:sicurezza' as sicurezza %}{% if sicurezza %}<a href="{{ sicurezza }}">Sicurezza</a>{% endif %}
-  <form method="post" action="{% url 'eduwisp_portal:esci' %}">{% csrf_token %}<button class="link">Esci</button></form>
+  {% if user.is_superuser and not vista.vedi_come %}<a href="{% url 'eduwisp_portal:amministrazione' %}">{% translate "Amministrazione" %}</a>{% endif %}
+  {% url 'eduwisp_users:sicurezza' as sicurezza %}{% if sicurezza %}<a href="{{ sicurezza }}">{% translate "Sicurezza" %}</a>{% endif %}
+  {% include "eduwisp_portal/_lingua.html" %}
+  <form method="post" action="{% url 'eduwisp_portal:esci' %}">{% csrf_token %}<button class="link">{% translate "Esci" %}</button></form>
 </header>
 {% if eduwisp_environment_notice %}<p class="avviso" role="note">{{ eduwisp_environment_notice }}</p>{% endif %}
-{% if vista.vedi_come %}<p class="avviso" role="status">Stai vedendo come {{ vista.user.get_full_name|default:vista.user.username }}: sola lettura, accesso registrato.</p>{% endif %}
+{% if vista.vedi_come %}<p class="avviso" role="status">{% blocktranslate with chi=vista.user.get_full_name|default:vista.user.username %}Stai vedendo come {{ chi }}: sola lettura, accesso registrato.{% endblocktranslate %}</p>{% endif %}
 <div class="telaio">
   {% if vista.role == "guardian" %}
-  <nav class="albero" aria-label="I miei figli">
+  <nav class="albero" aria-label="{% translate "I miei figli" %}">
     <ul role="tree">
       <li role="treeitem" aria-expanded="true">
-        <a href="{% url 'eduwisp_portal:scuola' %}" data-frammento {% if oggetto == 'famiglia' %}aria-current="page"{% endif %}>I miei figli</a>
+        <a href="{% url 'eduwisp_portal:scuola' %}" data-frammento {% if oggetto == 'famiglia' %}aria-current="page"{% endif %}>{% translate "I miei figli" %}</a>
         <ul role="group">
         {% for r in albero %}
           <li role="treeitem"><a href="{% url 'eduwisp_portal:scuola_figlio' r.figlio.pk %}" data-frammento {% if f.pk == r.figlio.pk %}aria-current="page"{% endif %}>{{ r.figlio.display_name }}</a></li>
@@ -49,7 +51,7 @@
     </ul>
   </nav>
   {% else %}
-  <nav class="albero" aria-label="Istituto">
+  <nav class="albero" aria-label="{% translate "Istituto" %}">
     <ul role="tree">
       <li role="treeitem" aria-expanded="true">
         <a href="{% url 'eduwisp_portal:scuola' %}" data-frammento {% if oggetto == 'istituto' and scheda == 'riepilogo' %}aria-current="page"{% endif %}>{{ vista.organization }}</a>
@@ -61,9 +63,9 @@
             <ul role="group">
             {% for c in r.classi %}
               <li role="treeitem"><a href="{% url 'eduwisp_portal:scuola_classe' c.pk %}" data-frammento
-                {% if classe.pk == c.pk %}aria-current="page"{% endif %}>Classe {% if c.year_number %}{{ c.year_number }}ª {% endif %}{{ c.section.name }}</a></li>
+                {% if classe.pk == c.pk %}aria-current="page"{% endif %}>{% if c.year_number %}{% blocktranslate with anno=c.year_number sezione=c.section.name %}Classe {{ anno }}ª {{ sezione }}{% endblocktranslate %}{% else %}{% blocktranslate with sezione=c.section.name %}Classe {{ sezione }}{% endblocktranslate %}{% endif %}</a></li>
             {% empty %}
-              <li class="nota">Nessuna classe.</li>
+              <li class="nota">{% translate "Nessuna classe." %}</li>
             {% endfor %}
             </ul>
           </li>
@@ -78,16 +80,16 @@
     {% include modello %}
   </main>
 </div>
-<section class="attivita" aria-label="Attività recenti">
-  <h2>Attività recenti</h2>
+<section class="attivita" aria-label="{% translate "Attività recenti" %}">
+  <h2>{% translate "Attività recenti" %}</h2>
   <table>
-    <thead><tr><th>Quando</th><th>Chi</th><th>Cosa</th><th>Su</th></tr></thead>
+    <thead><tr><th>{% translate "Quando" %}</th><th>{% translate "Chi" %}</th><th>{% translate "Cosa" %}</th><th>{% translate "Su" %}</th></tr></thead>
     <tbody>
     {% for a in attivita %}
       <tr><td>{{ a.created_at|date:"j M H:i" }}</td><td>{{ a.actor_label|default:"—" }}</td>
         <td>{{ a.get_action_display }}</td><td>{{ a.subject_label|default:"—" }}</td></tr>
     {% empty %}
-      <tr><td colspan="4">Nessuna attività recente.</td></tr>
+      <tr><td colspan="4">{% translate "Nessuna attività recente." %}</td></tr>
     {% endfor %}
     </tbody>
   </table>

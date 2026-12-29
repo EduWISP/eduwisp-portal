@@ -1,19 +1,20 @@
 {# SPDX-License-Identifier: AGPL-3.0-or-later #}
-<h1>I miei figli</h1>
-<p class="nota">Solo i figli a cui sei collegato in questo istituto.</p>
+{% load i18n %}
+<h1>{% translate "I miei figli" %}</h1>
+<p class="nota">{% translate "Solo i figli a cui sei collegato in questo istituto." %}</p>
 <table>
-  <thead><tr><th>Figlio</th><th>Classe</th><th>Relazione</th><th>Dispositivi affidati</th></tr></thead>
+  <thead><tr><th>{% translate "Figlio" %}</th><th>{% translate "Classe" %}</th><th>{% translate "Relazione" %}</th><th>{% translate "Dispositivi affidati" %}</th></tr></thead>
   <tbody>
   {% for x in schede_figli %}
     <tr><td><a href="{% url 'eduwisp_portal:scuola_figlio' x.studente.pk %}" data-frammento>{{ x.studente.display_name }}</a></td>
       <td>{{ x.classe|default:"—" }}</td>
-      <td>{% if x.relazione %}{{ x.relazione.get_kind_display }}{% if x.relazione.is_primary %} (referente){% endif %}{% else %}—{% endif %}</td>
+      <td>{% if x.relazione %}{{ x.relazione.get_kind_display }}{% if x.relazione.is_primary %} {% translate "(referente)" %}{% endif %}{% else %}—{% endif %}</td>
       <td>{{ x.dispositivi|length }}</td></tr>
   {% empty %}
-    {% if not maggiorenni %}<tr><td colspan="4">Nessuno studente collegato al tuo account. Se pensi sia un errore, rivolgiti alla segreteria.</td></tr>{% endif %}
+    {% if not maggiorenni %}<tr><td colspan="4">{% translate "Nessuno studente collegato al tuo account. Se pensi sia un errore, rivolgiti alla segreteria." %}</td></tr>{% endif %}
   {% endfor %}
   {% for m in maggiorenni %}
-    <tr><td>{{ m.display_name }}</td><td colspan="3">È maggiorenne: i suoi dati si vedono solo se lo consente dal proprio tablet.</td></tr>
+    <tr><td>{{ m.display_name }}</td><td colspan="3">{% translate "È maggiorenne: i suoi dati si vedono solo se lo consente dal proprio tablet." %}</td></tr>
   {% endfor %}
   </tbody>
 </table>

@@ -1,70 +1,71 @@
 {# SPDX-License-Identifier: AGPL-3.0-or-later #}
+{% load i18n %}
 <h1>{% if plesso %}{{ plesso.name }}{% else %}{{ vista.organization }}{% endif %}</h1>
 {% include "eduwisp_portal/albero/_schede.html" %}
 <div role="tabpanel">
 {% if scheda == "riepilogo" %}
 <div class="riquadri">
-  <div class="riquadro"><span class="numero">{{ righe|length }}</span>classi</div>
-  <div class="riquadro"><span class="numero">{{ totali.studenti }}</span>studenti</div>
-  <div class="riquadro"><span class="numero">{{ totali.dispositivi }}</span>dispositivi</div>
-  <div class="riquadro"><span class="numero">{{ totali.non_conformi }}</span>{% if totali.non_conformi %}<span class="stato rosso">non conformi</span>{% else %}non conformi{% endif %}</div>
-  {% if docenti is not None and not plesso %}<div class="riquadro"><span class="numero">{{ docenti }}</span>docenti</div>{% endif %}
+  <div class="riquadro"><span class="numero">{{ righe|length }}</span>{% translate "classi" %}</div>
+  <div class="riquadro"><span class="numero">{{ totali.studenti }}</span>{% translate "studenti" %}</div>
+  <div class="riquadro"><span class="numero">{{ totali.dispositivi }}</span>{% translate "dispositivi" %}</div>
+  <div class="riquadro"><span class="numero">{{ totali.non_conformi }}</span>{% if totali.non_conformi %}<span class="stato rosso">{% translate "non conformi" %}</span>{% else %}{% translate "non conformi" %}{% endif %}</div>
+  {% if docenti is not None and not plesso %}<div class="riquadro"><span class="numero">{{ docenti }}</span>{% translate "docenti" %}</div>{% endif %}
 </div>
 {% if incarichi is not None %}
-<h2>I miei incarichi</h2>
-<ul>{% for i in incarichi %}<li>{% if i.subject %}{{ i.subject }}{% else %}{{ i.get_kind_display|capfirst }}{% endif %} — {% if i.school_class %}{{ i.school_class }}{% else %}sezione {{ i.section.name }} (tutte le classi){% endif %}{% if i.subject and i.kind != "curricolare" %} · {{ i.get_kind_display }}{% endif %}</li>{% empty %}<li>Nessun incarico nell'anno in corso.</li>{% endfor %}</ul>
+<h2>{% translate "I miei incarichi" %}</h2>
+<ul>{% for i in incarichi %}<li>{% if i.subject %}{{ i.subject }}{% else %}{{ i.get_kind_display|capfirst }}{% endif %} — {% if i.school_class %}{{ i.school_class }}{% else %}{% blocktranslate with sezione=i.section.name %}sezione {{ sezione }} (tutte le classi){% endblocktranslate %}{% endif %}{% if i.subject and i.kind != "curricolare" %} · {{ i.get_kind_display }}{% endif %}</li>{% empty %}<li>{% translate "Nessun incarico nell'anno in corso." %}</li>{% endfor %}</ul>
 {% endif %}
 <table>
-  <thead><tr><th>Classe</th>{% if not plesso %}<th>Plesso</th>{% endif %}<th>Studenti</th><th>Dispositivi</th><th>Stato</th></tr></thead>
+  <thead><tr><th>{% translate "Classe" %}</th>{% if not plesso %}<th>{% translate "Plesso" %}</th>{% endif %}<th>{% translate "Studenti" %}</th><th>{% translate "Dispositivi" %}</th><th>{% translate "Stato" %}</th></tr></thead>
   <tbody>
   {% for r in righe %}
     <tr><td><a href="{% url 'eduwisp_portal:scuola_classe' r.classe.pk %}" data-frammento>{% if r.classe.year_number %}{{ r.classe.year_number }}ª {% endif %}{{ r.classe.section.name }}</a></td>{% if not plesso %}<td>{{ r.classe.section.site.name }}</td>{% endif %}
       <td>{{ r.studenti }}</td><td>{{ r.dispositivi }}</td>
-      <td>{% if r.non_conformi %}<span class="stato rosso">{{ r.non_conformi }} non conform{{ r.non_conformi|pluralize:"e,i" }}</span>{% endif %}
-          {% if r.senza_contatto %}<span class="stato arancio">{{ r.senza_contatto }} senza contatto</span>{% endif %}
-          {% if not r.non_conformi and not r.senza_contatto %}<span class="stato verde">Tutto in ordine</span>{% endif %}</td></tr>
+      <td>{% if r.non_conformi %}<span class="stato rosso">{% blocktranslate count n=r.non_conformi %}{{ n }} non conforme{% plural %}{{ n }} non conformi{% endblocktranslate %}</span>{% endif %}
+          {% if r.senza_contatto %}<span class="stato arancio">{% blocktranslate with n=r.senza_contatto %}{{ n }} senza contatto{% endblocktranslate %}</span>{% endif %}
+          {% if not r.non_conformi and not r.senza_contatto %}<span class="stato verde">{% translate "Tutto in ordine" %}</span>{% endif %}</td></tr>
   {% empty %}
-    <tr><td colspan="5">Nessuna classe.</td></tr>
+    <tr><td colspan="5">{% translate "Nessuna classe." %}</td></tr>
   {% endfor %}
   </tbody>
 </table>
 {% elif scheda == "dispositivi" %}
 {% include "eduwisp_portal/albero/_dispositivi.html" %}
 {% elif scheda == "sos" %}
-<p class="nota">Gli SOS non si cancellano: chiusi, restano archiviati con l'esito e la firma di chi li ha chiusi. Le azioni (sto andando, chiusura) si fanno dall'app Scuola, firmate dal telefono.</p>
+<p class="nota">{% translate "Gli SOS non si cancellano: chiusi, restano archiviati con l'esito e la firma di chi li ha chiusi. Le azioni (sto andando, chiusura) si fanno dall'app Scuola, firmate dal telefono." %}</p>
 <table>
-  <thead><tr><th>Quando</th><th>Studente</th><th>Dove</th><th>Stato</th><th>Esito</th><th>Firma</th></tr></thead>
+  <thead><tr><th>{% translate "Quando" %}</th><th>{% translate "Studente" %}</th><th>{% translate "Dove" %}</th><th>{% translate "Stato" %}</th><th>{% translate "Esito" %}</th><th>{% translate "Firma" %}</th></tr></thead>
   <tbody>
   {% for x in sos %}{% with a=x.s %}
     <tr><td>{{ a.created_at|date:"j M Y H:i" }}</td><td>{{ a.student.display_name }}</td>
-      <td>{% if a.zone %}{{ a.zone.name }}{% elif a.plan %}{{ a.plan.site.name }} · {{ a.plan.name }}{% else %}posizione sconosciuta{% endif %}</td>
-      <td>{% if a.status == "attivo" %}<span class="stato rosso">Attivo</span>{% elif a.status == "in_arrivo" %}<span class="stato arancio">Qualcuno sta andando</span>{% else %}<span class="stato verde">Chiuso</span>{% endif %}</td>
+      <td>{% if a.zone %}{{ a.zone.name }}{% elif a.plan %}{{ a.plan.site.name }} · {{ a.plan.name }}{% else %}{% translate "posizione sconosciuta" %}{% endif %}</td>
+      <td>{% if a.status == "attivo" %}<span class="stato rosso">{% translate "Attivo" %}</span>{% elif a.status == "in_arrivo" %}<span class="stato arancio">{% translate "Qualcuno sta andando" %}</span>{% else %}<span class="stato verde">{% translate "Chiuso" %}</span>{% endif %}</td>
       <td>{% if a.outcome_kind %}{{ a.get_outcome_kind_display|capfirst }}{% if a.closed_by %} · {{ a.closed_by.get_full_name|default:a.closed_by.username }}{% endif %}{% else %}—{% endif %}</td>
-      <td>{% if a.seal %}{% if x.firma_valida %}<span class="stato verde">Valida</span>{% else %}<span class="stato rosso">Non valida</span>{% endif %}{% else %}—{% endif %}</td></tr>
+      <td>{% if a.seal %}{% if x.firma_valida %}<span class="stato verde">{% translate "Valida" %}</span>{% else %}<span class="stato rosso">{% translate "Non valida" %}</span>{% endif %}{% else %}—{% endif %}</td></tr>
   {% endwith %}{% empty %}
-    <tr><td colspan="6">Nessun SOS.</td></tr>
+    <tr><td colspan="6">{% translate "Nessun SOS." %}</td></tr>
   {% endfor %}
   </tbody>
 </table>
 {% elif scheda == "planimetrie" %}
 {% for p in planimetrie %}
-<h2>{{ p.pianta.name }} <span class="nota">piano {{ p.pianta.floor }}</span></h2>
+<h2>{{ p.pianta.name }} <span class="nota">{% blocktranslate with piano=p.pianta.floor %}piano {{ piano }}{% endblocktranslate %}</span></h2>
 {{ p.disegno }}
 {% empty %}
-<p>Nessuna planimetria per questo plesso. L'amministratore IT la carica dalle impostazioni (DXF, SVG, PDF o immagine).</p>
+<p>{% translate "Nessuna planimetria per questo plesso. L'amministratore IT la carica dalle impostazioni (DXF, SVG, PDF o immagine)." %}</p>
 {% endfor %}
 {% else %}
 <table>
-  <thead><tr><th>App</th><th>Classe</th><th>Chiesta il</th><th>Stato</th><th></th></tr></thead>
+  <thead><tr><th>{% translate "App" %}</th><th>{% translate "Classe" %}</th><th>{% translate "Chiesta il" %}</th><th>{% translate "Stato" %}</th><th></th></tr></thead>
   <tbody>
   {% for r in richieste %}
     <tr><td>{{ r.name|default:r.identifier }}</td>
       <td>{% if r.school_class %}{% if r.school_class.year_number %}{{ r.school_class.year_number }}ª {% endif %}{{ r.school_class.section.name }}{% else %}—{% endif %}</td>
       <td>{{ r.created_at|date:"j M Y" }}</td>
-      <td>{% if r.status == "pending" %}<span class="stato arancio">In attesa</span>{% elif r.status == "approved" %}<span class="stato verde">Approvata</span>{% else %}<span class="stato rosso">{{ r.get_status_display|capfirst }}</span>{% endif %}</td>
-      <td><a href="{% url 'eduwisp_portal:scuola_richiesta' r.pk %}" data-frammento>Apri</a></td></tr>
+      <td>{% if r.status == "pending" %}<span class="stato arancio">{% translate "In attesa" %}</span>{% elif r.status == "approved" %}<span class="stato verde">{% translate "Approvata" %}</span>{% else %}<span class="stato rosso">{{ r.get_status_display|capfirst }}</span>{% endif %}</td>
+      <td><a href="{% url 'eduwisp_portal:scuola_richiesta' r.pk %}" data-frammento>{% translate "Apri" %}</a></td></tr>
   {% empty %}
-    <tr><td colspan="5">Nessuna richiesta.</td></tr>
+    <tr><td colspan="5">{% translate "Nessuna richiesta." %}</td></tr>
   {% endfor %}
   </tbody>
 </table>

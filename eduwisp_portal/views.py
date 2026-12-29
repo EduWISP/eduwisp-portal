@@ -12,6 +12,7 @@ from django.db.models import Count, Q
 from django.http import Http404
 from django.shortcuts import redirect, render
 from django.utils import timezone
+from django.utils.translation import gettext
 from django.views.decorators.http import require_POST
 from eduwisp_apps.models import AppRule, TemporaryUnlock
 from eduwisp_apps.requests import (
@@ -180,9 +181,9 @@ def vedi_come(request):
             .first()
         )
         if m is None:
-            errore = "Scegli una persona."
+            errore = gettext("Scegli una persona.")
         elif not motivo and not demo:
-            errore = "Indica il motivo: i dati sono reali e l'accesso viene registrato."
+            errore = gettext("Indica il motivo: i dati sono reali e l'accesso viene registrato.")
         else:
             apri_vedi_come(request, m, motivo)
             return redirect("eduwisp_portal:home")
@@ -299,7 +300,7 @@ def sblocca_app(request, pk):
     except ValueError:
         minuti = 0
     if app is None or minuti not in DURATE_MINUTI:
-        messages.error(request, "Scegli un'app e una durata.")
+        messages.error(request, gettext("Scegli un'app e una durata."))
     else:
         try:
             unlock(vista.user, c, app, minuti)
@@ -396,15 +397,15 @@ def richiesta(request, pk):
         try:
             if azione in ("approva", "respingi") and vista.role == Role.TEACHER:
                 decide(vista.user, r, azione == "approva", motivo)
-                messages.success(request, "Decisione registrata.")
+                messages.success(request, gettext("Decisione registrata."))
             elif azione == "parere" and vista.role == Role.GUARDIAN:
                 add_opinion(vista.user, r, motivo)
-                messages.success(request, "Parere registrato.")
+                messages.success(request, gettext("Parere registrato."))
             else:
                 raise PermissionDenied
         except ValidationError as e:
             messages.error(request, " ".join(e.messages))
         except PermissionDenied as e:
-            messages.error(request, str(e) or "Operazione non consentita.")
+            messages.error(request, str(e) or gettext("Operazione non consentita."))
         return torna_albero(request, redirect("eduwisp_portal:scuola_richiesta", pk=r.pk))
     return redirect("eduwisp_portal:scuola_richiesta", pk=r.pk)

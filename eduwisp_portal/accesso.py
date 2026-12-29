@@ -12,6 +12,7 @@ import time
 from django.contrib.auth import get_user_model, login
 from django.contrib.auth import views as auth_views
 from django.shortcuts import redirect, render
+from django.utils.translation import gettext
 from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.debug import sensitive_post_parameters
@@ -58,11 +59,14 @@ def accedi_codice(request):
             return render(
                 request,
                 "eduwisp_portal/accedi_codice.html",
-                {"errore": "Troppi codici sbagliati: riprova tra 15 minuti.", "bloccata": True},
+                {
+                    "errore": gettext("Troppi codici sbagliati: riprova tra 15 minuti."),
+                    "bloccata": True,
+                },
             )
         if ok:
             request.session.pop(CHIAVE, None)
             login(request, user, backend=in_corso["backend"])
             return redirect(in_corso["dopo"])
-        errore = "Codice non corretto."
+        errore = gettext("Codice non corretto.")
     return render(request, "eduwisp_portal/accedi_codice.html", {"errore": errore})

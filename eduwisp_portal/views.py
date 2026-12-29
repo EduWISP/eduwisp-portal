@@ -266,6 +266,14 @@ def docente(request):
     )
 
 
+def _torna(request, c):
+    """Dopo uno sblocco si torna alla pagina di partenza, solo se è la scuola ad albero."""
+    torna = request.POST.get("torna", "")
+    if torna.startswith(f"/scuola/classe/{c.pk}/") and "//" not in torna:
+        return redirect(torna)
+    return redirect("eduwisp_portal:classe", pk=c.pk)
+
+
 def obbligatorie_della_classe(c):
     """Pk delle app del catalogo dell'istituto obbligatorie per la classe (ADR-0020)."""
     ambito = Q(track__isnull=True, school_class__isnull=True, student__isnull=True) | Q(
@@ -342,7 +350,7 @@ def sblocca_app(request, pk):
             messages.success(request, f"{app.name} sbloccata per {minuti} minuti.")
         except (PermissionDenied, ValidationError) as e:
             messages.error(request, " ".join(getattr(e, "messages", [str(e)])))
-    return redirect("eduwisp_portal:classe", pk=c.pk)
+    return _torna(request, c)
 
 
 @login_required
@@ -359,7 +367,7 @@ def termina_sblocco(request, pk):
     c = _classe_consentita(vista, sblocco.school_class_id)
     end_unlock(vista.user, sblocco)
     messages.success(request, f"{sblocco.app.name} di nuovo bloccata.")
-    return redirect("eduwisp_portal:classe", pk=c.pk)
+    return _torna(request, c)
 
 
 @login_required

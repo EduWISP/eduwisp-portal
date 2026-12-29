@@ -1,0 +1,16 @@
+{# SPDX-License-Identifier: AGPL-3.0-or-later #}
+<table>
+  <thead><tr><th>Dispositivo</th>{% if not classe %}<th>Classe</th>{% endif %}<th>Studente</th><th>Stato</th><th>Ultimo contatto</th></tr></thead>
+  <tbody>
+  {% for d in dispositivi %}
+    <tr><td>{{ d.a.device.display_name }}</td>{% if not classe %}<td>{% if d.a.school_class.year_number %}{{ d.a.school_class.year_number }}ª {% endif %}{{ d.a.school_class.section.name }}</td>{% endif %}
+      <td>{{ d.a.student.display_name|default:"condiviso" }}</td>
+      <td>{% if not d.a.device.compliant %}<span class="stato rosso">Non conforme</span>
+          {% elif d.senza_contatto %}<span class="stato arancio">Senza contatto</span>
+          {% else %}<span class="stato verde">Conforme</span>{% endif %}</td>
+      <td>{{ d.a.device.last_seen_at|date:"j M H:i"|default:"mai" }}</td></tr>
+  {% empty %}
+    <tr><td colspan="5">Nessun dispositivo.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>

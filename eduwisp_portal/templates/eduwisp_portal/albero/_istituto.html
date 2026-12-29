@@ -1,0 +1,29 @@
+{# SPDX-License-Identifier: AGPL-3.0-or-later #}
+<h1>{% if plesso %}{{ plesso.name }}{% else %}{{ vista.organization }}{% endif %}</h1>
+{% include "eduwisp_portal/albero/_schede.html" %}
+<div role="tabpanel">
+{% if scheda == "riepilogo" %}
+<div class="riquadri">
+  <div class="riquadro"><span class="numero">{{ righe|length }}</span>classi</div>
+  <div class="riquadro"><span class="numero">{{ totali.studenti }}</span>studenti</div>
+  <div class="riquadro"><span class="numero">{{ totali.dispositivi }}</span>dispositivi</div>
+  <div class="riquadro"><span class="numero">{{ totali.non_conformi }}</span>{% if totali.non_conformi %}<span class="stato rosso">non conformi</span>{% else %}non conformi{% endif %}</div>
+</div>
+<table>
+  <thead><tr><th>Classe</th>{% if not plesso %}<th>Plesso</th>{% endif %}<th>Studenti</th><th>Dispositivi</th><th>Stato</th></tr></thead>
+  <tbody>
+  {% for r in righe %}
+    <tr><td><a href="{% url 'eduwisp_portal:scuola_classe' r.classe.pk %}" data-frammento>{% if r.classe.year_number %}{{ r.classe.year_number }}ª {% endif %}{{ r.classe.section.name }}</a></td>{% if not plesso %}<td>{{ r.classe.section.site.name }}</td>{% endif %}
+      <td>{{ r.studenti }}</td><td>{{ r.dispositivi }}</td>
+      <td>{% if r.non_conformi %}<span class="stato rosso">{{ r.non_conformi }} non conform{{ r.non_conformi|pluralize:"e,i" }}</span>{% endif %}
+          {% if r.senza_contatto %}<span class="stato arancio">{{ r.senza_contatto }} senza contatto</span>{% endif %}
+          {% if not r.non_conformi and not r.senza_contatto %}<span class="stato verde">Tutto in ordine</span>{% endif %}</td></tr>
+  {% empty %}
+    <tr><td colspan="5">Nessuna classe.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+{% include "eduwisp_portal/albero/_dispositivi.html" %}
+{% endif %}
+</div>

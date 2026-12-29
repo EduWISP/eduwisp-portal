@@ -1,4 +1,5 @@
 {# SPDX-License-Identifier: AGPL-3.0-or-later #}
+{% load i18n %}
 <h1>{{ f.display_name }} <span class="nota">{{ s.classe|default:"senza classe" }}</span></h1>
 <div class="schede" role="tablist">
 {% for chiave, nome in schede %}
@@ -7,49 +8,49 @@
 </div>
 {% if scheda == "riepilogo" %}
 <table><tbody>
-  <tr><th>Classe</th><td>{{ s.classe|default:"—" }}</td></tr>
-  <tr><th>Relazione</th><td>{% if s.relazione %}{{ s.relazione.get_kind_display }}{% if s.relazione.is_primary %} (referente){% endif %}{% else %}—{% endif %}</td></tr>
+  <tr><th>{% translate "Classe" %}</th><td>{{ s.classe|default:"—" }}</td></tr>
+  <tr><th>{% translate "Relazione" %}</th><td>{% if s.relazione %}{{ s.relazione.get_kind_display }}{% if s.relazione.is_primary %} {% translate "(referente)" %}{% endif %}{% else %}—{% endif %}</td></tr>
 </tbody></table>
-<h2>Dispositivi della scuola affidati</h2>
-<ul>{% for d in s.dispositivi %}<li>{% include "eduwisp_portal/_dispositivo.html" %}</li>{% empty %}<li>Nessun dispositivo personale: in classe si usano dispositivi condivisi.</li>{% endfor %}</ul>
+<h2>{% translate "Dispositivi della scuola affidati" %}</h2>
+<ul>{% for d in s.dispositivi %}<li>{% include "eduwisp_portal/_dispositivo.html" %}</li>{% empty %}<li>{% translate "Nessun dispositivo personale: in classe si usano dispositivi condivisi." %}</li>{% endfor %}</ul>
 {% elif scheda == "richieste" %}
 <table>
-  <thead><tr><th>App</th><th>Chiesta il</th><th>Stato</th><th></th></tr></thead>
+  <thead><tr><th>{% translate "App" %}</th><th>{% translate "Chiesta il" %}</th><th>{% translate "Stato" %}</th><th></th></tr></thead>
   <tbody>
   {% for r in richieste %}
     <tr><td>{{ r.name|default:r.identifier }}</td><td>{{ r.created_at|date:"j M Y" }}</td>
-      <td>{% if r.status == "pending" %}<span class="stato arancio">In attesa</span>{% elif r.status == "approved" %}<span class="stato verde">Approvata</span>{% else %}<span class="stato rosso">{{ r.get_status_display|capfirst }}</span>{% endif %}</td>
-      <td><a href="{% url 'eduwisp_portal:scuola_richiesta' r.pk %}" data-frammento>Apri</a></td></tr>
-  {% empty %}<tr><td colspan="4">Nessuna richiesta.</td></tr>{% endfor %}
+      <td>{% if r.status == "pending" %}<span class="stato arancio">{% translate "In attesa" %}</span>{% elif r.status == "approved" %}<span class="stato verde">{% translate "Approvata" %}</span>{% else %}<span class="stato rosso">{{ r.get_status_display|capfirst }}</span>{% endif %}</td>
+      <td><a href="{% url 'eduwisp_portal:scuola_richiesta' r.pk %}" data-frammento>{% translate "Apri" %}</a></td></tr>
+  {% empty %}<tr><td colspan="4">{% translate "Nessuna richiesta." %}</td></tr>{% endfor %}
   </tbody>
 </table>
 {% else %}
 <table>
-  <thead><tr><th>Tipo</th><th>Inviata il</th><th>Stato</th></tr></thead>
+  <thead><tr><th>{% translate "Tipo" %}</th><th>{% translate "Inviata il" %}</th><th>{% translate "Stato" %}</th></tr></thead>
   <tbody>
   {% for r in segnalazioni %}<tr><td>{{ r.get_kind_display|capfirst }}</td><td>{{ r.created_at|date:"j M Y" }}</td><td>{{ r.get_status_display|capfirst }}</td></tr>
-  {% empty %}<tr><td colspan="3">Nessuna segnalazione.</td></tr>{% endfor %}
+  {% empty %}<tr><td colspan="3">{% translate "Nessuna segnalazione." %}</td></tr>{% endfor %}
   </tbody>
 </table>
 {% if not vista.vedi_come %}
-<h2>Segnala alla scuola</h2>
+<h2>{% translate "Segnala alla scuola" %}</h2>
 <form method="post" action="{% url 'eduwisp_portal:segnala' f.pk %}" class="modulo lungo">{% csrf_token %}
   <input type="hidden" name="torna" value="{% url 'eduwisp_portal:scuola_figlio_scheda' f.pk 'segnalazioni' %}">
   <fieldset>
-    <legend>Che cosa vuoi segnalare?</legend>
-    <label><input type="radio" name="tipo" value="bullismo" checked> Bullismo o cyberbullismo</label>
-    <p class="nota">Arriva al referente per il bullismo, al coordinatore di classe, al dirigente e ai vicepresidi.</p>
-    <label><input type="radio" name="tipo" value="docente"> Il comportamento di un docente</label>
-    <p class="nota">Arriva al dirigente, ai vicepresidi e al coordinatore di classe. Il docente segnalato non la vede.</p>
+    <legend>{% translate "Che cosa vuoi segnalare?" %}</legend>
+    <label><input type="radio" name="tipo" value="bullismo" checked> {% translate "Bullismo o cyberbullismo" %}</label>
+    <p class="nota">{% translate "Arriva al referente per il bullismo, al coordinatore di classe, al dirigente e ai vicepresidi." %}</p>
+    <label><input type="radio" name="tipo" value="docente"> {% translate "Il comportamento di un docente" %}</label>
+    <p class="nota">{% translate "Arriva al dirigente, ai vicepresidi e al coordinatore di classe. Il docente segnalato non la vede." %}</p>
   </fieldset>
-  <label>Docente (solo per la segnalazione su un docente)
+  <label>{% translate "Docente (solo per la segnalazione su un docente)" %}
     <select name="docente"><option value="">—</option>{% for d in docenti %}<option value="{{ d.id }}">{{ d.name }}</option>{% endfor %}</select></label>
-  <label>Dove (facoltativo)
+  <label>{% translate "Dove (facoltativo)" %}
     <select name="dove"><option value="">—</option>{% for v, t in luoghi %}<option value="{{ v }}">{{ t }}</option>{% endfor %}</select></label>
-  <label>Da quando (facoltativo) <input name="da_quando" maxlength="100"></label>
-  <label>Cosa è successo <textarea name="testo" rows="5" maxlength="4000" required></textarea></label>
-  <p class="nota">La segnalazione non è anonima. Per approfondire, rivolgiti al dirigente.</p>
-  <button type="submit">Invia alla scuola</button>
+  <label>{% translate "Da quando (facoltativo)" %} <input name="da_quando" maxlength="100"></label>
+  <label>{% translate "Cosa è successo" %} <textarea name="testo" rows="5" maxlength="4000" required></textarea></label>
+  <p class="nota">{% translate "La segnalazione non è anonima. Per approfondire, rivolgiti al dirigente." %}</p>
+  <button type="submit">{% translate "Invia alla scuola" %}</button>
 </form>
 {% endif %}
 {% endif %}

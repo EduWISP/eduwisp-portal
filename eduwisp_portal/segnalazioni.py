@@ -12,6 +12,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.http import Http404
 from django.shortcuts import redirect
+from django.utils.translation import gettext
 from eduwisp_school.queries import students_for_guardian
 from eduwisp_users.models import Role
 
@@ -53,11 +54,11 @@ def segnala(request, pk):
         pk_docente = dati.get("docente") or None
         try:
             if tipo not in ReportKind.values:
-                raise ValidationError("Scegli il tipo di segnalazione.")
+                raise ValidationError(gettext("Scegli il tipo di segnalazione."))
             if tipo == ReportKind.DOCENTE and not pk_docente:
-                raise ValidationError("Scegli il docente.")
+                raise ValidationError(gettext("Scegli il docente."))
             if not dati.get("testo", "").strip():
-                raise ValidationError("Scrivi cosa è successo.")
+                raise ValidationError(gettext("Scrivi cosa è successo."))
             from eduwisp_wellbeing.api import _docente
 
             regole.crea_da_genitore(
@@ -70,9 +71,11 @@ def segnala(request, pk):
                 docente=_docente(figlio, int(pk_docente)) if tipo == ReportKind.DOCENTE else None,
             )
         except (ValidationError, ValueError) as e:
-            errore = e.messages[0] if isinstance(e, ValidationError) else "Dati non validi."
+            errore = (
+                e.messages[0] if isinstance(e, ValidationError) else gettext("Dati non validi.")
+            )
         else:
-            messages.success(request, "Segnalazione inviata alla scuola.")
+            messages.success(request, gettext("Segnalazione inviata alla scuola."))
             from .views import torna_albero
 
             return torna_albero(

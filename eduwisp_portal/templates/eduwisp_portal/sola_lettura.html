@@ -1,7 +1,8 @@
 {% extends "eduwisp_portal/base.html" %}
 {# SPDX-License-Identifier: AGPL-3.0-or-later #}
-{% block title %}Sola lettura{% endblock %}
+{% load i18n %}
+{% block title %}{% translate "Sola lettura" %}{% endblock %}
 {% block content %}
-<h1>Operazione non consentita</h1>
-<p>{% if sola_lettura %}Questo account è in sola lettura: puoi guardare tutto, ma nessuna modifica è possibile.{% else %}Durante il «vedi come» puoi solo guardare: nessuna modifica è possibile. Esci dalla vista per tornare al tuo account.{% endif %}</p>
+<h1>{% translate "Operazione non consentita" %}</h1>
+<p>{% if sola_lettura %}{% translate "Questo account è in sola lettura: puoi guardare tutto, ma nessuna modifica è possibile." %}{% else %}{% translate "Durante il «vedi come» puoi solo guardare: nessuna modifica è possibile. Esci dalla vista per tornare al tuo account." %}{% endif %}</p>
 {% endblock %}

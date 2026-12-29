@@ -14,6 +14,7 @@ from django.db.models import Case, When
 from django.http import Http404
 from django.shortcuts import render
 from django.utils import timezone
+from django.utils.translation import gettext_lazy
 from eduwisp_apps.models import RequestStatus
 from eduwisp_apps.requests import can_decide, can_give_opinion, visible_requests
 from eduwisp_apps.unlocks import (
@@ -42,17 +43,24 @@ from .views import (
 from .vista import vista_corrente
 
 SCHEDE_ISTITUTO = [
-    ("riepilogo", "Riepilogo"),
-    ("dispositivi", "Dispositivi"),
-    ("richieste", "Richieste di app"),
+    ("riepilogo", gettext_lazy("Riepilogo")),
+    ("dispositivi", gettext_lazy("Dispositivi")),
+    ("richieste", gettext_lazy("Richieste di app")),
 ]
 SCHEDE_PLESSO = [
-    ("riepilogo", "Riepilogo"),
-    ("dispositivi", "Dispositivi"),
-    ("planimetrie", "Planimetrie"),
+    ("riepilogo", gettext_lazy("Riepilogo")),
+    ("dispositivi", gettext_lazy("Dispositivi")),
+    ("planimetrie", gettext_lazy("Planimetrie")),
 ]
-SCHEDE_CLASSE = [("studenti", "Studenti"), ("dispositivi", "Dispositivi"), ("app", "App")]
-SCHEDE_FIGLIO = [("riepilogo", "Riepilogo"), ("richieste", "Richieste di app")]
+SCHEDE_CLASSE = [
+    ("studenti", gettext_lazy("Studenti")),
+    ("dispositivi", gettext_lazy("Dispositivi")),
+    ("app", gettext_lazy("App")),
+]
+SCHEDE_FIGLIO = [
+    ("riepilogo", gettext_lazy("Riepilogo")),
+    ("richieste", gettext_lazy("Richieste di app")),
+]
 
 
 def _schede_istituto():
@@ -93,7 +101,7 @@ def _vista(request, ruoli=(Role.SCHOOL_ADMIN, Role.TEACHER)):
 def _schede_figlio():
     schede = list(SCHEDE_FIGLIO)
     if sos_attivi():
-        schede.append(("segnalazioni", "Segnalazioni"))
+        schede.append(("segnalazioni", gettext_lazy("Segnalazioni")))
     return schede
 
 

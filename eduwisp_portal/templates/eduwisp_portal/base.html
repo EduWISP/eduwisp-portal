@@ -1,6 +1,7 @@
 {# SPDX-License-Identifier: AGPL-3.0-or-later #}
+{% load i18n %}
 {% load static %}<!doctype html>
-<html lang="it">
+{% get_current_language as lingua %}<html lang="{{ lingua }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -9,43 +10,44 @@
 </head>
 <body>
 {% if eduwisp_environment_notice %}<div class="avviso-ambiente" role="alert">{{ eduwisp_environment_notice }}</div>{% endif %}
-{% if sola_lettura %}<div class="banner-sola-lettura" role="status">Account dimostrativo <strong>in sola lettura</strong>: puoi guardare tutto, anche con «Vedi come», ma non modificare nulla.</div>{% endif %}
+{% if sola_lettura %}<div class="banner-sola-lettura" role="status">{% blocktranslate %}Account dimostrativo <strong>in sola lettura</strong>: puoi guardare tutto, anche con «Vedi come», ma non modificare nulla.{% endblocktranslate %}</div>{% endif %}
 {% if vista.vedi_come %}
 <div class="banner-vedi-come" role="status">
-  <span>👁 <strong>Stai vedendo come</strong> {{ vista.user.get_full_name|default:vista.user.username }} · {{ vista.role_label }} · {{ vista.organization }}. <strong>Sola lettura</strong>, accesso registrato{% if vista.motivo %} (motivo: {{ vista.motivo }}){% endif %}.</span>
-  <form method="post" action="{% url 'eduwisp_portal:vedi_come_esci' %}">{% csrf_token %}<button type="submit">Esci dalla vista</button></form>
+  <span>👁 <strong>{% translate "Stai vedendo come" %}</strong> {{ vista.user.get_full_name|default:vista.user.username }} · {{ vista.role_label }} · {{ vista.organization }}. <strong>{% translate "Sola lettura" %}</strong>, {% if vista.motivo %}{% blocktranslate with motivo=vista.motivo %}accesso registrato (motivo: {{ motivo }}).{% endblocktranslate %}{% else %}{% translate "accesso registrato." %}{% endif %}</span>
+  <form method="post" action="{% url 'eduwisp_portal:vedi_come_esci' %}">{% csrf_token %}<button type="submit">{% translate "Esci dalla vista" %}</button></form>
 </div>
 {% endif %}
 <header class="testata">
   <a class="marchio" href="{% url 'eduwisp_portal:home' %}">EduWISP</a>
   {% if user.is_authenticated %}
   <nav>
-    {% if vista.role == "school_admin" or vista.role == "teacher" %}<a href="{% url 'eduwisp_portal:scuola' %}">Interfaccia ad albero</a>{% endif %}
+    {% if vista.role == "school_admin" or vista.role == "teacher" %}<a href="{% url 'eduwisp_portal:scuola' %}">{% translate "Interfaccia ad albero" %}</a>{% endif %}
     {% if user.is_superuser and not vista.vedi_come %}
-      <a href="{% url 'eduwisp_portal:amministrazione' %}">Amministrazione</a>
-      <a href="{% url 'school_admin:index' %}">Impostazioni</a>
+      <a href="{% url 'eduwisp_portal:amministrazione' %}">{% translate "Amministrazione" %}</a>
+      <a href="{% url 'school_admin:index' %}">{% translate "Impostazioni" %}</a>
       <form class="menu-vedi-come" method="get" action="{% url 'eduwisp_portal:vedi_come' %}">
-        <label for="ruolo-vedi-come">Vedi come</label>
+        <label for="ruolo-vedi-come">{% translate "Vedi come" %}</label>
         <select id="ruolo-vedi-come" name="ruolo">
           {% for valore, etichetta in ruoli_vedi_come %}<option value="{{ valore }}">{{ etichetta }}</option>{% endfor %}
         </select>
-        <button type="submit">Scegli</button>
+        <button type="submit">{% translate "Scegli" %}</button>
       </form>
     {% elif mie_appartenenze|length > 1 %}
       <form method="post" action="{% url 'eduwisp_portal:ruolo' %}">{% csrf_token %}
-        <label for="mio-ruolo">Ruolo</label>
-        <select id="mio-ruolo" name="membership">{% for m in mie_appartenenze %}<option value="{{ m.pk }}"{% if m.pk == vista.membership.pk %} selected{% endif %}>{% if m.is_deputy_head %}Vicepreside{% else %}{{ m.get_role_display|capfirst }}{% endif %} · {{ m.organization }}</option>{% endfor %}</select>
-        <button type="submit">Cambia</button>
+        <label for="mio-ruolo">{% translate "Ruolo" %}</label>
+        <select id="mio-ruolo" name="membership">{% for m in mie_appartenenze %}<option value="{{ m.pk }}"{% if m.pk == vista.membership.pk %} selected{% endif %}>{% if m.is_deputy_head %}{% translate "Vicepreside" %}{% else %}{{ m.get_role_display|capfirst }}{% endif %} · {{ m.organization }}</option>{% endfor %}</select>
+        <button type="submit">{% translate "Cambia" %}</button>
       </form>
     {% elif vista.organization %}
       <span class="contesto">{{ vista.role_label }} · {{ vista.organization }}</span>
     {% endif %}
     {% if richieste_in_attesa is not None %}
-      <a href="{% url 'eduwisp_portal:richieste' %}">Richieste di app{% if richieste_in_attesa %} <span class="contatore">{{ richieste_in_attesa }}</span>{% endif %}</a>
+      <a href="{% url 'eduwisp_portal:richieste' %}">{% translate "Richieste di app" %}{% if richieste_in_attesa %} <span class="contatore">{{ richieste_in_attesa }}</span>{% endif %}</a>
     {% endif %}
     {% if not vista.vedi_come %}
-    {% url 'eduwisp_users:sicurezza' as url_sicurezza %}{% if url_sicurezza %}<a href="{{ url_sicurezza }}">Sicurezza</a>{% endif %}
-    <form method="post" action="{% url 'eduwisp_portal:esci' %}">{% csrf_token %}<button type="submit" class="link">Esci ({{ user.username }})</button></form>
+    {% url 'eduwisp_users:sicurezza' as url_sicurezza %}{% if url_sicurezza %}<a href="{{ url_sicurezza }}">{% translate "Sicurezza" %}</a>{% endif %}
+    {% include "eduwisp_portal/_lingua.html" %}
+    <form method="post" action="{% url 'eduwisp_portal:esci' %}">{% csrf_token %}<button type="submit" class="link">{% blocktranslate with nome=user.username %}Esci ({{ nome }}){% endblocktranslate %}</button></form>
     {% endif %}
   </nav>
   {% endif %}
@@ -57,8 +59,8 @@
 <footer>
   {# Attribuzione obbligatoria: AGPL-3.0 sezione 7(b) e codice sorgente: sezione 13. Vedi NOTICE.md #}
   Basato su EduWISP — <a href="https://github.com/EduWISP">https://github.com/EduWISP</a>
-  · Software libero con licenza <a href="https://www.gnu.org/licenses/agpl-3.0.html">AGPL-3.0-or-later</a>
-  · <a href="https://github.com/EduWISP">Codice sorgente</a>
+  {% translate "· Software libero con licenza" %} <a href="https://www.gnu.org/licenses/agpl-3.0.html">AGPL-3.0-or-later</a>
+  · <a href="https://github.com/EduWISP">{% translate "Codice sorgente" %}</a>
 </footer>
 </body>
 </html>

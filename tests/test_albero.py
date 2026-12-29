@@ -74,7 +74,7 @@ def test_sos_nella_scuola_ad_albero(client, scuola):
     from eduwisp_audit.models import Action, AuditEvent
     from eduwisp_wellbeing import sos
 
-    a = sos.lancia(scuola["figlio"], [])
+    sos.lancia(scuola["figlio"], [])
     client.force_login(scuola["preside"])
     html = client.get("/scuola/sos/").content.decode()
     assert "Rossi Anna" in html and "Attivo" in html

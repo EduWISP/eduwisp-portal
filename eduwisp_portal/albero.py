@@ -15,26 +15,29 @@ from django.http import Http404
 from django.shortcuts import render
 from django.utils import timezone
 from eduwisp_apps.models import RequestStatus
-from eduwisp_apps.requests import visible_requests
+from eduwisp_apps.requests import can_decide, can_give_opinion, visible_requests
+from eduwisp_apps.unlocks import (
+    DURATE_MINUTI,
+    active_unlocks,
+    allowed_apps_for_class,
+    unlockable_apps,
+)
 from eduwisp_audit.models import AuditEvent
 from eduwisp_devices.models import DeviceAssignment
 from eduwisp_school.admin import disegno
-from eduwisp_school.models import FloorPlan, SchoolClass, Site, Student
-from eduwisp_school.queries import classes_for_teacher
-from eduwisp_users.models import Role
+from eduwisp_school.models import FloorPlan, SchoolClass, Site, Student, TeachingAssignment
+from eduwisp_school.queries import classes_for_teacher, students_for_guardian
+from eduwisp_users.models import Membership, Role
 
 from .segnalazioni import attivo as sos_attivi
 from .views import (
-    DURATE_MINUTI,
     ORE_SENZA_CONTATTO,
     _classe_consentita,
     _fuori_ambito,
     _riepilogo_classi,
     _totali,
-    active_unlocks,
-    allowed_apps_for_class,
+    figli_della_famiglia,
     obbligatorie_della_classe,
-    unlockable_apps,
 )
 from .vista import vista_corrente
 
@@ -49,6 +52,7 @@ SCHEDE_PLESSO = [
     ("planimetrie", "Planimetrie"),
 ]
 SCHEDE_CLASSE = [("studenti", "Studenti"), ("dispositivi", "Dispositivi"), ("app", "App")]
+SCHEDE_FIGLIO = [("riepilogo", "Riepilogo"), ("richieste", "Richieste di app")]
 
 
 def _schede_istituto():
@@ -79,11 +83,26 @@ def _sos(vista):
     return [{"s": a, "firma_valida": bool(a.seal) and sos.sigillo_valido(a)} for a in elenco]
 
 
-def _vista(request):
+def _vista(request, ruoli=(Role.SCHOOL_ADMIN, Role.TEACHER)):
     vista = vista_corrente(request)
-    if vista.role not in (Role.SCHOOL_ADMIN, Role.TEACHER):
+    if vista.role not in ruoli:
         raise Http404
     return vista
+
+
+def _schede_figlio():
+    schede = list(SCHEDE_FIGLIO)
+    if sos_attivi():
+        schede.append(("segnalazioni", "Segnalazioni"))
+    return schede
+
+
+def _miei_figli(vista):
+    return (
+        students_for_guardian(vista.user)
+        .filter(organization=vista.organization)
+        .order_by("display_name")
+    )
 
 
 def _classi(vista):
@@ -96,6 +115,8 @@ def _classi(vista):
 
 
 def _albero(vista):
+    if vista.role == Role.GUARDIAN:
+        return [{"figlio": f} for f in _miei_figli(vista)]
     classi = sorted(_classi(vista), key=lambda c: (c.section.name, c.year_number))
     plessi = Site.objects.filter(organization=vista.organization).order_by("name")
     rami = []
@@ -142,7 +163,17 @@ def _dispositivi(classi):
 
 @login_required
 def istituto(request, scheda="riepilogo"):
-    vista = _vista(request)
+    vista = _vista(request, (Role.SCHOOL_ADMIN, Role.TEACHER, Role.GUARDIAN))
+    if vista.role == Role.GUARDIAN:
+        if scheda != "riepilogo":
+            raise Http404
+        schede_figli, maggiorenni = figli_della_famiglia(vista)
+        return _pagina(
+            request,
+            vista,
+            "eduwisp_portal/albero/_famiglia.html",
+            {"oggetto": "famiglia", "schede_figli": schede_figli, "maggiorenni": maggiorenni},
+        )
     schede = _schede_istituto()
     if scheda not in dict(schede):
         raise Http404
@@ -153,6 +184,20 @@ def istituto(request, scheda="riepilogo"):
             classi.order_by("section__site__name", "section__name", "year_number")
         )
         contesto |= {"righe": righe, "totali": _totali(righe)}
+        if vista.role == Role.TEACHER:
+            contesto["incarichi"] = (
+                TeachingAssignment.objects.filter(
+                    teacher=vista.user,
+                    organization=vista.organization,
+                    school_year__is_current=True,
+                )
+                .select_related("section", "school_class")
+                .order_by("section__name", "school_class__year_number")
+            )
+        else:
+            contesto["docenti"] = Membership.objects.filter(
+                organization=vista.organization, role=Role.TEACHER
+            ).count()
     elif scheda == "dispositivi":
         contesto["dispositivi"] = _dispositivi(classi)
     elif scheda == "sos":
@@ -221,3 +266,107 @@ def classe(request, pk, scheda="studenti"):
             "durate": DURATE_MINUTI,
         }
     return _pagina(request, vista, "eduwisp_portal/albero/_classe.html", contesto)
+
+
+@login_required
+def figlio(request, pk, scheda="riepilogo"):
+    """Un figlio visto dalla famiglia: classe e dispositivi, richieste di app, segnalazioni."""
+    vista = _vista(request, (Role.GUARDIAN,))
+    if scheda not in dict(_schede_figlio()):
+        raise Http404
+    f = _miei_figli(vista).filter(pk=pk).first()
+    if f is None:
+        _fuori_ambito(vista, f"figlio {pk}")
+    scheda_figlio = next(x for x in figli_della_famiglia(vista)[0] if x["studente"].pk == f.pk)
+    contesto = {
+        "oggetto": "figlio",
+        "f": f,
+        "s": scheda_figlio,
+        "scheda": scheda,
+        "schede": _schede_figlio(),
+        "limite": timezone.now() - timedelta(hours=ORE_SENZA_CONTATTO),
+    }
+    if scheda == "richieste":
+        contesto["richieste"] = (
+            visible_requests(vista.user, vista.role, vista.organization)
+            .filter(student=f)
+            .order_by(Case(When(status=RequestStatus.IN_ATTESA, then=0), default=1), "-created_at")[
+                :100
+            ]
+        )
+    elif scheda == "segnalazioni":
+        from eduwisp_wellbeing import regole
+        from eduwisp_wellbeing.api import docenti_della_classe
+        from eduwisp_wellbeing.models import ReportPlace
+
+        contesto |= {
+            "segnalazioni": []
+            if vista.vedi_come
+            else regole.visibili_a(vista.user, vista.organization).filter(student=f)[:50],
+            "docenti": docenti_della_classe(f),
+            "luoghi": [c for c in ReportPlace.choices if c[0]],
+        }
+    return _pagina(request, vista, "eduwisp_portal/albero/_figlio.html", contesto)
+
+
+@login_required
+def richiesta(request, pk):
+    """Dettaglio di una richiesta di app. Le azioni vanno alla vista classica, che torna qui."""
+    vista = _vista(request, (Role.SCHOOL_ADMIN, Role.TEACHER, Role.GUARDIAN))
+    r = (
+        visible_requests(vista.user, vista.role, vista.organization)
+        .filter(pk=pk)
+        .select_related("student", "school_class", "school_class__section", "decided_by")
+        .prefetch_related("opinions__guardian")
+        .first()
+    )
+    if r is None:
+        _fuori_ambito(vista, f"richiesta di app {pk}")
+    return _pagina(
+        request,
+        vista,
+        "eduwisp_portal/albero/_richiesta.html",
+        {
+            "oggetto": "richiesta",
+            "r": r,
+            "puo_decidere": vista.role == Role.TEACHER and can_decide(vista.user, r),
+            "puo_dare_parere": vista.role == Role.GUARDIAN and can_give_opinion(vista.user, r),
+        },
+    )
+
+
+@login_required
+def cerca(request):
+    """Ricerca di studenti, classi e dispositivi, solo tra quelli che chi cerca può vedere."""
+    vista = _vista(request)
+    q = request.GET.get("q", "").strip()[:60]
+    classi = _classi(vista)
+    risultati = {"studenti": [], "classi": [], "dispositivi": []}
+    if len(q) >= 2:
+        risultati["studenti"] = (
+            Student.objects.filter(enrollments__school_class__in=classi, display_name__icontains=q)
+            .distinct()
+            .order_by("display_name")[:30]
+        )
+        compatto = q.replace(" ", "").replace("ª", "").lower()
+        risultati["classi"] = [
+            c
+            for c in classi
+            if compatto in f"{c.year_number or ''}{c.section.name}".lower()
+            or compatto in c.section.name.lower()
+        ][:30]
+        risultati["dispositivi"] = (
+            DeviceAssignment.objects.filter(school_class__in=classi, ended_at__isnull=True)
+            .filter(device__display_name__icontains=q)
+            .select_related("device", "student", "school_class", "school_class__section")[:30]
+        )
+    for st in risultati["studenti"]:
+        st.classe_attuale = next(
+            (e.school_class for e in st.enrollments.all() if e.school_class in classi), None
+        )
+    return _pagina(
+        request,
+        vista,
+        "eduwisp_portal/albero/_cerca.html",
+        {"oggetto": "ricerca", "q": q, "r": risultati},
+    )

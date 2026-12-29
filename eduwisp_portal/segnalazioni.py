@@ -11,7 +11,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.http import Http404
-from django.shortcuts import redirect, render
+from django.shortcuts import redirect
 from eduwisp_school.queries import students_for_guardian
 from eduwisp_users.models import Role
 
@@ -36,8 +36,7 @@ def segnala(request, pk):
     if not attivo():
         raise Http404
     from eduwisp_wellbeing import regole
-    from eduwisp_wellbeing.api import docenti_della_classe
-    from eduwisp_wellbeing.models import ReportKind, ReportPlace
+    from eduwisp_wellbeing.models import ReportKind
 
     vista = _vista_con_ruolo(request, Role.GUARDIAN)
     figlio = (
@@ -45,7 +44,6 @@ def segnala(request, pk):
     )
     if figlio is None:
         raise Http404
-    docenti = docenti_della_classe(figlio)
     errore = None
     dati = request.POST if request.method == "POST" else {}
     if request.method == "POST":
@@ -75,15 +73,14 @@ def segnala(request, pk):
             errore = e.messages[0] if isinstance(e, ValidationError) else "Dati non validi."
         else:
             messages.success(request, "Segnalazione inviata alla scuola.")
-            return redirect("eduwisp_portal:famiglia")
-    return render(
-        request,
-        "eduwisp_portal/segnala.html",
-        {
-            "figlio": figlio,
-            "docenti": docenti,
-            "luoghi": [c for c in ReportPlace.choices if c[0]],
-            "errore": errore,
-            "dati": dati,
-        },
-    )
+            from .views import torna_albero
+
+            return torna_albero(
+                request,
+                redirect(
+                    "eduwisp_portal:scuola_figlio_scheda", pk=figlio.pk, scheda="segnalazioni"
+                ),
+            )
+    if errore:
+        messages.error(request, errore)
+    return redirect("eduwisp_portal:scuola_figlio_scheda", pk=figlio.pk, scheda="segnalazioni")

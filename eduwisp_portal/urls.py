@@ -26,9 +26,13 @@ urlpatterns = [
     path("richieste/", views.richieste, name="richieste"),
     # Scuola con l'interfaccia ad albero (ADR-0044, passo 3)
     path("scuola/", albero.istituto, name="scuola"),
+    path("scuola/cerca/", albero.cerca, name="scuola_cerca"),
     path("scuola/<slug:scheda>/", albero.istituto, name="scuola_scheda"),
     path("scuola/plesso/<int:pk>/", albero.plesso, name="scuola_plesso"),
     path("scuola/plesso/<int:pk>/<slug:scheda>/", albero.plesso, name="scuola_plesso_scheda"),
+    path("scuola/figlio/<int:pk>/", albero.figlio, name="scuola_figlio"),
+    path("scuola/figlio/<int:pk>/<slug:scheda>/", albero.figlio, name="scuola_figlio_scheda"),
+    path("scuola/richieste/<int:pk>/", albero.richiesta, name="scuola_richiesta"),
     path("scuola/classe/<int:pk>/", albero.classe, name="scuola_classe"),
     path("scuola/classe/<int:pk>/<slug:scheda>/", albero.classe, name="scuola_classe_scheda"),
     path("richieste/<int:pk>/", views.richiesta, name="richiesta"),

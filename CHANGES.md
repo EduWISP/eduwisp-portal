@@ -2,6 +2,8 @@
 
 ## Non rilasciato / Unreleased
 
+- La scuola ad albero diventa l'interfaccia principale (ADR-0044, passo 5): dopo l'accesso si apre `/scuola/`. Nuova parte per le famiglie («I miei figli»: riepilogo, richieste di app, segnalazioni alla scuola), dettaglio della richiesta con parere e decisione, ricerca di studenti, classi e dispositivi limitata a ciò che si può già vedere, scelta del ruolo nella testata. Le vecchie pagine (`/preside/`, `/docente/`, `/famiglia/`, `/classe/…`, `/richieste/…`) rimandano alle nuove e i loro modelli sono stati tolti.
+
 - Scuola ad albero: scheda «SOS» dell'istituto con tutti gli SOS, anche archiviati, esito, chi li ha chiusi e controllo della firma; l'apertura dell'elenco resta registrata. / *Tree: SOS tab.*
 
 - Scuola ad albero: scheda «Richieste di app» dell'istituto e scheda «Planimetrie» del plesso, con zone e beacon. / *Tree: app requests and floor plans tabs.*

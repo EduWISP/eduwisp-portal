@@ -8,7 +8,12 @@
   <div class="riquadro"><span class="numero">{{ totali.studenti }}</span>studenti</div>
   <div class="riquadro"><span class="numero">{{ totali.dispositivi }}</span>dispositivi</div>
   <div class="riquadro"><span class="numero">{{ totali.non_conformi }}</span>{% if totali.non_conformi %}<span class="stato rosso">non conformi</span>{% else %}non conformi{% endif %}</div>
+  {% if docenti is not None and not plesso %}<div class="riquadro"><span class="numero">{{ docenti }}</span>docenti</div>{% endif %}
 </div>
+{% if incarichi is not None %}
+<h2>I miei incarichi</h2>
+<ul>{% for i in incarichi %}<li>{% if i.subject %}{{ i.subject }}{% else %}{{ i.get_kind_display|capfirst }}{% endif %} — {% if i.school_class %}{{ i.school_class }}{% else %}sezione {{ i.section.name }} (tutte le classi){% endif %}{% if i.subject and i.kind != "curricolare" %} · {{ i.get_kind_display }}{% endif %}</li>{% empty %}<li>Nessun incarico nell'anno in corso.</li>{% endfor %}</ul>
+{% endif %}
 <table>
   <thead><tr><th>Classe</th>{% if not plesso %}<th>Plesso</th>{% endif %}<th>Studenti</th><th>Dispositivi</th><th>Stato</th></tr></thead>
   <tbody>
@@ -57,7 +62,7 @@
       <td>{% if r.school_class %}{% if r.school_class.year_number %}{{ r.school_class.year_number }}ª {% endif %}{{ r.school_class.section.name }}{% else %}—{% endif %}</td>
       <td>{{ r.created_at|date:"j M Y" }}</td>
       <td>{% if r.status == "pending" %}<span class="stato arancio">In attesa</span>{% elif r.status == "approved" %}<span class="stato verde">Approvata</span>{% else %}<span class="stato rosso">{{ r.get_status_display|capfirst }}</span>{% endif %}</td>
-      <td><a href="{% url 'eduwisp_portal:richiesta' r.pk %}">Apri</a></td></tr>
+      <td><a href="{% url 'eduwisp_portal:scuola_richiesta' r.pk %}" data-frammento>Apri</a></td></tr>
   {% empty %}
     <tr><td colspan="5">Nessuna richiesta.</td></tr>
   {% endfor %}

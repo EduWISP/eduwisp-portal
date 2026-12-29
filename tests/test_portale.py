@@ -26,34 +26,34 @@ def test_area_amministrazione_nascosta_agli_altri(client, scuola):
     client.force_login(scuola["preside"])
     assert client.get("/amministrazione/").status_code == 404
     assert client.get("/vedi-come/").status_code == 404
-    assert "Vedi come" not in client.get("/preside/").content.decode()
+    assert "Vedi come" not in client.get("/scuola/").content.decode()
 
 
 def test_preside_vede_tutto_l_istituto(client, scuola):
     client.force_login(scuola["preside"])
     r = client.get("/", follow=True)
-    assert r.request["PATH_INFO"] == "/preside/"
-    assert client.get(f"/classe/{scuola['c1b'].pk}/").status_code == 200
+    assert r.request["PATH_INFO"] == "/scuola/"
+    assert client.get(f"/scuola/classe/{scuola['c1b'].pk}/app/").status_code == 200
 
 
 def test_docente_vede_solo_le_sue_classi(client, scuola):
     client.force_login(scuola["docente"])
-    testo = client.get("/docente/").content.decode()
+    testo = client.get("/scuola/").content.decode()
     assert "Matematica" in testo
     assert f"/classe/{scuola['c1a'].pk}/" in testo
     assert f"/classe/{scuola['c1b'].pk}/" not in testo
-    assert "Rossi Anna" in client.get(f"/classe/{scuola['c1a'].pk}/").content.decode()
-    assert client.get(f"/classe/{scuola['c1b'].pk}/").status_code == 404
+    assert "Rossi Anna" in client.get(f"/scuola/classe/{scuola['c1a'].pk}/").content.decode()
+    assert client.get(f"/scuola/classe/{scuola['c1b'].pk}/app/").status_code == 404
     assert AuditEvent.objects.filter(action=Action.ACCESS_DENIED).count() == 1
     assert client.get("/preside/").status_code == 404
 
 
 def test_famiglia_vede_solo_il_proprio_figlio(client, scuola):
     client.force_login(scuola["genitore"])
-    testo = client.get("/famiglia/").content.decode()
+    testo = client.get("/scuola/").content.decode()
     assert "Rossi Anna" in testo and "Bianchi Luca" not in testo
-    assert client.get(f"/classe/{scuola['c1a'].pk}/").status_code == 404
-    assert client.get("/docente/").status_code == 404
+    assert client.get(f"/scuola/classe/{scuola['c1a'].pk}/app/").status_code == 404
+    assert client.get("/preside/").status_code == 404
 
 
 def test_vedi_come_chiede_il_motivo_sui_dati_reali(client, scuola, admin_user):
@@ -75,7 +75,7 @@ def test_vedi_come_in_sola_lettura_e_registrato(client, scuola, admin_user):
     assert inizio.reason == "assistenza 42"
 
     testo = client.get("/", follow=True).content.decode()
-    assert "Stai vedendo come" in testo and "Sola lettura" in testo
+    assert "Stai vedendo come" in testo and "sola lettura" in testo
     assert f"/classe/{scuola['c1b'].pk}/" not in testo  # vede solo ciò che vede il docente
     assert client.get("/amministrazione/").status_code == 302
 
@@ -85,7 +85,7 @@ def test_vedi_come_in_sola_lettura_e_registrato(client, scuola, admin_user):
     assert not Organization.objects.filter(slug="x").exists()
 
     # Fuori ambito durante la vista: 404 registrato con la persona simulata
-    assert client.get(f"/classe/{scuola['c1b'].pk}/").status_code == 404
+    assert client.get(f"/scuola/classe/{scuola['c1b'].pk}/app/").status_code == 404
     negato = AuditEvent.objects.get(action=Action.ACCESS_DENIED)
     assert negato.actor == admin_user and negato.subject == scuola["docente"]
 
@@ -123,9 +123,9 @@ def test_chi_ha_piu_ruoli_sceglie(client, scuola):
         role=Role.GUARDIAN,
     )
     client.force_login(docente)
-    assert client.get("/", follow=True).request["PATH_INFO"] == "/docente/"
+    assert "I miei incarichi" in client.get("/", follow=True).content.decode()
     client.post("/ruolo/", {"membership": m.pk})
-    assert client.get("/", follow=True).request["PATH_INFO"] == "/famiglia/"
+    assert "I miei figli" in client.get("/", follow=True).content.decode()
     assert Guardian.objects.filter(user=docente).count() == 0
 
 
@@ -136,13 +136,15 @@ def test_famiglia_e_figlio_maggiorenne(client, scuola):
     figlio.birth_date = date(1982, 1, 1)
     figlio.save()
     client.force_login(scuola["genitore"])
-    testo = client.get("/famiglia/").content.decode()
+    testo = client.get("/scuola/").content.decode()
     assert "Rossi Anna" in testo and "È maggiorenne" in testo
-    assert "Dispositivi della scuola" not in testo
+    assert f"/scuola/figlio/{figlio.pk}/" not in testo
+    assert client.get(f"/scuola/figlio/{figlio.pk}/").status_code == 404
     figlio.family_access_granted = True
     figlio.save()
-    testo = client.get("/famiglia/").content.decode()
-    assert "Dispositivi della scuola" in testo and "È maggiorenne" not in testo
+    testo = client.get("/scuola/").content.decode()
+    assert f"/scuola/figlio/{figlio.pk}/" in testo and "È maggiorenne" not in testo
+    assert "Dispositivi della scuola" in client.get(f"/scuola/figlio/{figlio.pk}/").content.decode()
 
 
 @pytest.fixture
@@ -165,7 +167,7 @@ def test_docente_sblocca_e_richiude_un_app(client, scuola, catalogo):
 
     client.force_login(scuola["docente"])
     url = f"/classe/{scuola['c1a'].pk}/"
-    testo = client.get(url).content.decode()
+    testo = client.get(f"/scuola{url}app/").content.decode()
     assert (
         "Browser di prova" in testo
         and "Microsoft Teams" in testo
@@ -201,7 +203,7 @@ def test_durata_non_prevista_rifiutata(client, scuola, catalogo):
 
 def test_preside_vede_le_app_ma_non_sblocca(client, scuola, catalogo):
     client.force_login(scuola["preside"])
-    testo = client.get(f"/classe/{scuola['c1a'].pk}/").content.decode()
+    testo = client.get(f"/scuola/classe/{scuola['c1a'].pk}/app/").content.decode()
     assert "Browser di prova" in testo and "Sblocca per la lezione" not in testo
     r = client.post(
         f"/classe/{scuola['c1a'].pk}/sblocca/", {"app": catalogo["wiki"].pk, "minuti": 60}
@@ -275,7 +277,8 @@ def test_richiesta_parere_della_famiglia_e_decisione_del_docente(client, scuola,
 
     url = f"/richieste/{richiesta_anna.pk}/"
     client.force_login(scuola["genitore"])
-    assert "Dizionario di latino" in client.get("/richieste/").content.decode()
+    elenco = client.get(f"/scuola/figlio/{scuola['figlio'].pk}/richieste/").content.decode()
+    assert "Dizionario di latino" in elenco
     r = client.post(url, {"azione": "parere", "motivo": "Le serve per latino"}, follow=True)
     assert "Parere registrato" in r.content.decode()
     # La famiglia non decide
@@ -287,7 +290,7 @@ def test_richiesta_parere_della_famiglia_e_decisione_del_docente(client, scuola,
     testo = client.get("/", follow=True).content.decode()
     assert 'class="contatore">1<' in testo
     # ADR-0023: chi decide sa che la motivazione la vede anche lo studente
-    assert "la vede anche lo studente" in client.get(url).content.decode()
+    assert "la vede anche lo studente" in client.get(f"/scuola{url}").content.decode()
     r = client.post(url, {"azione": "approva", "motivo": ""}, follow=True)
     assert "La motivazione è obbligatoria" in r.content.decode()
     r = client.post(url, {"azione": "approva", "motivo": "Utile per le versioni"}, follow=True)
@@ -298,7 +301,7 @@ def test_richiesta_parere_della_famiglia_e_decisione_del_docente(client, scuola,
 
     # Il dirigente vede tutto, con parere e motivazione
     client.force_login(scuola["preside"])
-    testo = client.get(url).content.decode()
+    testo = client.get(f"/scuola{url}").content.decode()
     assert "Le serve per latino" in testo and "Utile per le versioni" in testo
 
 
@@ -312,10 +315,10 @@ def test_richiesta_fuori_ambito(client, scuola, richiesta_anna):
         identifier="org.example.gioco",
     )
     client.force_login(scuola["docente"])
-    assert client.get(f"/richieste/{altra.pk}/").status_code == 404
+    assert client.get(f"/scuola/richieste/{altra.pk}/").status_code == 404
     client.force_login(scuola["genitore"])
-    assert client.get(f"/richieste/{altra.pk}/").status_code == 404
-    assert "org.example.gioco" not in client.get("/richieste/").content.decode()
+    assert client.get(f"/scuola/richieste/{altra.pk}/").status_code == 404
+    assert "org.example.gioco" not in client.get("/scuola/richieste/").content.decode()
 
 
 def test_preside_vede_ma_non_decide(client, scuola, richiesta_anna):
@@ -336,7 +339,7 @@ def test_vedi_come_docente_non_decide(client, scuola, richiesta_anna, admin_user
     client.force_login(admin_user)
     client.post("/vedi-come/", {"ruolo": "teacher", "membership": scuola["m_docente"].pk})
     url = f"/richieste/{richiesta_anna.pk}/"
-    assert "Dizionario di latino" in client.get(url).content.decode()
+    assert "Dizionario di latino" in client.get(f"/scuola{url}").content.decode()
     assert client.post(url, {"azione": "approva", "motivo": "sì"}).status_code == 403
     richiesta_anna.refresh_from_db()
     assert richiesta_anna.status == RequestStatus.IN_ATTESA
@@ -352,8 +355,8 @@ def test_regola_per_studente_non_compare_tra_le_app_della_classe(client, scuola,
         organization=scuola["org"], app=tts, student=scuola["figlio"], required=True
     )
     client.force_login(scuola["docente"])
-    testo = client.get(f"/classe/{scuola['c1a'].pk}/").content.decode()
-    elenco = testo.split('<ul class="app-elenco">', 1)[1].split("</ul>", 1)[0]
+    testo = client.get(f"/scuola/classe/{scuola['c1a'].pk}/app/").content.decode()
+    elenco = testo.split('<ul class="elenco">', 1)[1].split("</ul>", 1)[0]
     # Non compare tra le app della classe né come obbligatoria: nessun legame con lo studente
     assert "Sintesi vocale" not in elenco
 
@@ -379,13 +382,14 @@ def test_famiglia_isolata_da_altri_studenti_e_istituti(client, scuola, richiesta
     # Scegliere il ruolo di un'altra persona non cambia nulla
     client.post("/ruolo/", {"membership": m_org2.pk})
     client.post("/ruolo/", {"membership": scuola["m_docente"].pk})
-    testo = client.get("/famiglia/").content.decode()
+    testo = client.get("/scuola/").content.decode()
     assert "Rossi Anna" in testo
     for nome in ("Verdi Marco", "Bianchi Luca", "Istituto Altro"):
         assert nome not in testo
-    richieste = client.get("/richieste/").content.decode()
+    richieste = client.get(f"/scuola/figlio/{scuola['figlio'].pk}/richieste/").content.decode()
     assert "Dizionario di latino" in richieste and "org.x.c" not in richieste
-    assert client.get(f"/richieste/{r_compagno.pk}/").status_code == 404
+    assert client.get("/scuola/richieste/").status_code == 404
+    assert client.get(f"/scuola/richieste/{r_compagno.pk}/").status_code == 404
     client.post(f"/richieste/{r_compagno.pk}/", {"azione": "parere", "motivo": "x"})
     assert not r_compagno.opinions.exists()
     for url in (
@@ -411,12 +415,12 @@ def test_accesso_in_due_passaggi(client, scuola):
     r = client.post("/accedi/", {"username": preside.username, "password": "password-di-prova-123"})
     assert r.status_code == 302 and r.url == "/accedi/codice/"
     # Con la sola password non si entra
-    assert client.get("/preside/").status_code == 302
+    assert client.get("/scuola/").status_code == 302
     r = client.post("/accedi/codice/", {"codice": "000000"})
     assert "Codice non corretto" in r.content.decode()
     r = client.post("/accedi/codice/", {"codice": totp.codice(segreto, totp.passo_attuale() + 1)})
     assert r.status_code == 302
-    assert client.get("/preside/").status_code == 200
+    assert client.get("/scuola/").status_code == 200
 
 
 def test_codice_senza_password_rimanda_all_accesso(client, db):
@@ -428,8 +432,8 @@ def test_genitore_segnala_alla_scuola(client, scuola):
 
     client.force_login(scuola["genitore"])
     figlio = scuola["figlio"]
-    assert "Segnala alla scuola" in client.get("/famiglia/").content.decode()
-    pagina = client.get(f"/famiglia/{figlio.pk}/segnala/").content.decode()
+    pagina = client.get(f"/famiglia/{figlio.pk}/segnala/", follow=True).content.decode()
+    assert "Segnala alla scuola" in pagina
     assert "Docente" in pagina
     r = client.post(
         f"/famiglia/{figlio.pk}/segnala/",
@@ -437,16 +441,21 @@ def test_genitore_segnala_alla_scuola(client, scuola):
     )
     assert r.status_code == 302 and Report.objects.count() == 1
     # Docente obbligatorio per la segnalazione su un docente; testo obbligatorio.
-    r = client.post(f"/famiglia/{figlio.pk}/segnala/", {"tipo": "docente", "testo": "x"})
+    r = client.post(
+        f"/famiglia/{figlio.pk}/segnala/", {"tipo": "docente", "testo": "x"}, follow=True
+    )
     assert "Scegli il docente" in r.content.decode()
-    r = client.post(f"/famiglia/{figlio.pk}/segnala/", {"tipo": "bullismo", "testo": " "})
+    r = client.post(
+        f"/famiglia/{figlio.pk}/segnala/", {"tipo": "bullismo", "testo": " "}, follow=True
+    )
     assert "Scrivi cosa" in r.content.decode()
     r = client.post(
         f"/famiglia/{figlio.pk}/segnala/",
         {"tipo": "docente", "testo": "urla", "docente": scuola["docente"].pk},
     )
     assert r.status_code == 302 and Report.objects.count() == 2
-    assert "Le tue segnalazioni" in client.get("/famiglia/").content.decode()
+    pagina = client.get(f"/scuola/figlio/{figlio.pk}/segnalazioni/").content.decode()
+    assert "Bullismo" in pagina and "Docente" in pagina
     # Solo per i propri figli.
     assert client.get(f"/famiglia/{scuola['altro'].pk}/segnala/").status_code == 404
 

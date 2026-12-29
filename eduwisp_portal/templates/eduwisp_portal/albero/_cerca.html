@@ -1,0 +1,12 @@
+{# SPDX-License-Identifier: AGPL-3.0-or-later #}
+<h1>Ricerca{% if q %}: «{{ q }}»{% endif %}</h1>
+{% if q|length < 2 %}<p>Scrivi almeno due lettere nella casella in alto.</p>
+{% else %}
+<h2>Studenti</h2>
+<ul>{% for s in r.studenti %}<li>{% if s.classe_attuale %}<a href="{% url 'eduwisp_portal:scuola_classe' s.classe_attuale.pk %}" data-frammento>{{ s.display_name }}</a> · classe {% if s.classe_attuale.year_number %}{{ s.classe_attuale.year_number }}ª {% endif %}{{ s.classe_attuale.section.name }}{% else %}{{ s.display_name }}{% endif %}</li>{% empty %}<li>Nessuno studente.</li>{% endfor %}</ul>
+<h2>Classi</h2>
+<ul>{% for c in r.classi %}<li><a href="{% url 'eduwisp_portal:scuola_classe' c.pk %}" data-frammento>Classe {% if c.year_number %}{{ c.year_number }}ª {% endif %}{{ c.section.name }}</a> · {{ c.section.site.name }}</li>{% empty %}<li>Nessuna classe.</li>{% endfor %}</ul>
+<h2>Dispositivi</h2>
+<ul>{% for a in r.dispositivi %}<li><a href="{% url 'eduwisp_portal:scuola_classe_scheda' a.school_class.pk 'dispositivi' %}" data-frammento>{{ a.device.display_name }}</a>{% if a.student %} · {{ a.student.display_name }}{% endif %}</li>{% empty %}<li>Nessun dispositivo.</li>{% endfor %}</ul>
+<p class="nota">La ricerca mostra solo quello che puoi già vedere.</p>
+{% endif %}

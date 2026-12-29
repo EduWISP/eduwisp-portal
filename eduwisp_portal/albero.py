@@ -23,6 +23,7 @@ from eduwisp_school.models import FloorPlan, SchoolClass, Site, Student
 from eduwisp_school.queries import classes_for_teacher
 from eduwisp_users.models import Role
 
+from .segnalazioni import attivo as sos_attivi
 from .views import (
     DURATE_MINUTI,
     ORE_SENZA_CONTATTO,
@@ -48,6 +49,34 @@ SCHEDE_PLESSO = [
     ("planimetrie", "Planimetrie"),
 ]
 SCHEDE_CLASSE = [("studenti", "Studenti"), ("dispositivi", "Dispositivi"), ("app", "App")]
+
+
+def _schede_istituto():
+    schede = list(SCHEDE_ISTITUTO)
+    if sos_attivi():
+        schede.append(("sos", "SOS"))
+    return schede
+
+
+def _sos(vista):
+    """SOS dell'istituto, anche archiviati (ADR-0045); l'elenco aperto resta registrato."""
+    from eduwisp_audit.log import record
+    from eduwisp_audit.models import Action
+    from eduwisp_wellbeing import sos
+
+    elenco = list(
+        sos.visibili_a(vista.user, vista.organization)
+        .select_related("student", "zone", "plan", "plan__site", "responder", "closed_by")
+        .order_by("-created_at")[:100]
+    )
+    record(
+        Action.SOS_VIEW,
+        actor=vista.viewer,
+        organization=vista.organization,
+        sos="elenco",
+        vedi_come=vista.vedi_come,
+    )
+    return [{"s": a, "firma_valida": bool(a.seal) and sos.sigillo_valido(a)} for a in elenco]
 
 
 def _vista(request):
@@ -114,10 +143,11 @@ def _dispositivi(classi):
 @login_required
 def istituto(request, scheda="riepilogo"):
     vista = _vista(request)
-    if scheda not in dict(SCHEDE_ISTITUTO):
+    schede = _schede_istituto()
+    if scheda not in dict(schede):
         raise Http404
     classi = _classi(vista)
-    contesto = {"oggetto": "istituto", "scheda": scheda, "schede": SCHEDE_ISTITUTO}
+    contesto = {"oggetto": "istituto", "scheda": scheda, "schede": schede}
     if scheda == "riepilogo":
         righe = _riepilogo_classi(
             classi.order_by("section__site__name", "section__name", "year_number")
@@ -125,6 +155,8 @@ def istituto(request, scheda="riepilogo"):
         contesto |= {"righe": righe, "totali": _totali(righe)}
     elif scheda == "dispositivi":
         contesto["dispositivi"] = _dispositivi(classi)
+    elif scheda == "sos":
+        contesto["sos"] = _sos(vista)
     else:
         contesto["richieste"] = (
             visible_requests(vista.user, vista.role, vista.organization)

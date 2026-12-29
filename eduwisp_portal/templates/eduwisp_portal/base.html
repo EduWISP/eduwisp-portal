@@ -20,6 +20,7 @@
   <a class="marchio" href="{% url 'eduwisp_portal:home' %}">EduWISP</a>
   {% if user.is_authenticated %}
   <nav>
+    {% if vista.role == "school_admin" or vista.role == "teacher" %}<a href="{% url 'eduwisp_portal:scuola' %}">Interfaccia ad albero</a>{% endif %}
     {% if user.is_superuser and not vista.vedi_come %}
       <a href="{% url 'eduwisp_portal:amministrazione' %}">Amministrazione</a>
       <a href="{% url 'school_admin:index' %}">Impostazioni</a>

@@ -1,0 +1,7 @@
+{# SPDX-License-Identifier: AGPL-3.0-or-later #}
+<div class="schede" role="tablist">
+{% for chiave, nome in schede %}
+  <a role="tab" data-frammento aria-selected="{% if scheda == chiave %}true{% else %}false{% endif %}"
+     href="{% if classe %}{% url 'eduwisp_portal:scuola_classe_scheda' classe.pk chiave %}{% elif plesso %}{% url 'eduwisp_portal:scuola_plesso_scheda' plesso.pk chiave %}{% else %}{% url 'eduwisp_portal:scuola_scheda' chiave %}{% endif %}">{{ nome }}</a>
+{% endfor %}
+</div>

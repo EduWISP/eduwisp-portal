@@ -3,7 +3,7 @@
 from django.contrib.auth import views as auth_views
 from django.urls import path
 
-from . import accesso, segnalazioni, views
+from . import accesso, albero, segnalazioni, views
 
 app_name = "eduwisp_portal"
 
@@ -24,5 +24,12 @@ urlpatterns = [
     path("famiglia/", views.famiglia, name="famiglia"),
     path("famiglia/<int:pk>/segnala/", segnalazioni.segnala, name="segnala"),
     path("richieste/", views.richieste, name="richieste"),
+    # Scuola con l'interfaccia ad albero (ADR-0044, passo 3)
+    path("scuola/", albero.istituto, name="scuola"),
+    path("scuola/<slug:scheda>/", albero.istituto, name="scuola_scheda"),
+    path("scuola/plesso/<int:pk>/", albero.plesso, name="scuola_plesso"),
+    path("scuola/plesso/<int:pk>/<slug:scheda>/", albero.plesso, name="scuola_plesso_scheda"),
+    path("scuola/classe/<int:pk>/", albero.classe, name="scuola_classe"),
+    path("scuola/classe/<int:pk>/<slug:scheda>/", albero.classe, name="scuola_classe_scheda"),
     path("richieste/<int:pk>/", views.richiesta, name="richiesta"),
 ]

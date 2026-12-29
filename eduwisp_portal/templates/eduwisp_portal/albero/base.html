@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+{# SPDX-License-Identifier: AGPL-3.0-or-later #}
+{% load static %}
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>EduWISP Scuola</title>
+<link rel="stylesheet" href="{% static 'eduwisp_portal/albero.css' %}">
+<script src="{% static 'eduwisp_portal/albero.js' %}" defer></script>
+</head>
+<body>
+<a class="salta" href="#contenuto">Vai al contenuto</a>
+<header class="testata">
+  <strong>EduWISP Scuola</strong>
+  <span class="chi">{{ vista.user.get_full_name|default:vista.user.get_username }} · {{ vista.role_label }}</span>
+  <a href="{% url 'eduwisp_portal:home' %}">Portale classico</a>
+  {% url 'eduwisp_users:sicurezza' as sicurezza %}{% if sicurezza %}<a href="{{ sicurezza }}">Sicurezza</a>{% endif %}
+  <form method="post" action="{% url 'eduwisp_portal:esci' %}">{% csrf_token %}<button class="link">Esci</button></form>
+</header>
+{% if eduwisp_environment_notice %}<p class="avviso" role="note">{{ eduwisp_environment_notice }}</p>{% endif %}
+{% if vista.vedi_come %}<p class="avviso" role="status">Stai vedendo come {{ vista.user.get_full_name|default:vista.user.username }}: sola lettura, accesso registrato.</p>{% endif %}
+<div class="telaio">
+  <nav class="albero" aria-label="Istituto">
+    <ul role="tree">
+      <li role="treeitem" aria-expanded="true">
+        <a href="{% url 'eduwisp_portal:scuola' %}" data-frammento {% if oggetto == 'istituto' and scheda == 'riepilogo' %}aria-current="page"{% endif %}>{{ vista.organization }}</a>
+        <ul role="group">
+        {% for r in albero %}
+          <li role="treeitem" aria-expanded="{% if plesso.pk == r.plesso.pk or classe.section.site_id == r.plesso.pk %}true{% else %}false{% endif %}">
+            <a href="{% url 'eduwisp_portal:scuola_plesso' r.plesso.pk %}" data-frammento
+               {% if plesso.pk == r.plesso.pk and scheda == 'riepilogo' %}aria-current="page"{% endif %}>{{ r.plesso.name }}</a>
+            <ul role="group">
+            {% for c in r.classi %}
+              <li role="treeitem"><a href="{% url 'eduwisp_portal:scuola_classe' c.pk %}" data-frammento
+                {% if classe.pk == c.pk %}aria-current="page"{% endif %}>Classe {% if c.year_number %}{{ c.year_number }}ª {% endif %}{{ c.section.name }}</a></li>
+            {% empty %}
+              <li class="nota">Nessuna classe.</li>
+            {% endfor %}
+            </ul>
+          </li>
+        {% endfor %}
+        </ul>
+      </li>
+    </ul>
+  </nav>
+  <main id="contenuto" tabindex="-1" aria-live="polite">
+    {% if messages %}{% for m in messages %}<p class="stato {% if m.tags == 'success' %}verde{% else %}rosso{% endif %}" role="alert">{{ m }}</p>{% endfor %}{% endif %}
+    {% include modello %}
+  </main>
+</div>
+<section class="attivita" aria-label="Attività recenti">
+  <h2>Attività recenti</h2>
+  <table>
+    <thead><tr><th>Quando</th><th>Chi</th><th>Cosa</th><th>Su</th></tr></thead>
+    <tbody>
+    {% for a in attivita %}
+      <tr><td>{{ a.created_at|date:"j M H:i" }}</td><td>{{ a.actor_label|default:"—" }}</td>
+        <td>{{ a.get_action_display }}</td><td>{{ a.subject_label|default:"—" }}</td></tr>
+    {% empty %}
+      <tr><td colspan="4">Nessuna attività recente.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+</body>
+</html>

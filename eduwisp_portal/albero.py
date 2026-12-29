@@ -1,0 +1,163 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+# Copyright (C) 2026 Michele Salerno e i contributori di EduWISP
+"""Scuola con l'interfaccia ad albero (ADR-0044, passo 3).
+
+Albero: Istituto → plessi → classi. Schede in alto per l'oggetto scelto, attività recenti in
+basso. Stessi permessi del portale: il dirigente vede tutto l'istituto, il docente solo le sue
+classi; il resto risponde 404 come le pagine di prima.
+"""
+
+from datetime import timedelta
+
+from django.contrib.auth.decorators import login_required
+from django.http import Http404
+from django.shortcuts import render
+from django.utils import timezone
+from eduwisp_audit.models import AuditEvent
+from eduwisp_devices.models import DeviceAssignment
+from eduwisp_school.models import SchoolClass, Site, Student
+from eduwisp_school.queries import classes_for_teacher
+from eduwisp_users.models import Role
+
+from .views import (
+    DURATE_MINUTI,
+    ORE_SENZA_CONTATTO,
+    _classe_consentita,
+    _fuori_ambito,
+    _riepilogo_classi,
+    _totali,
+    active_unlocks,
+    allowed_apps_for_class,
+    obbligatorie_della_classe,
+    unlockable_apps,
+)
+from .vista import vista_corrente
+
+SCHEDE_ISTITUTO = [("riepilogo", "Riepilogo"), ("dispositivi", "Dispositivi")]
+SCHEDE_CLASSE = [("studenti", "Studenti"), ("dispositivi", "Dispositivi"), ("app", "App")]
+
+
+def _vista(request):
+    vista = vista_corrente(request)
+    if vista.role not in (Role.SCHOOL_ADMIN, Role.TEACHER):
+        raise Http404
+    return vista
+
+
+def _classi(vista):
+    """Classi dell'anno in corso che chi guarda può vedere."""
+    if vista.role == Role.SCHOOL_ADMIN:
+        qs = SchoolClass.objects.filter(organization=vista.organization)
+    else:
+        qs = classes_for_teacher(vista.user).filter(organization=vista.organization)
+    return qs.filter(school_year__is_current=True).select_related("section", "section__site")
+
+
+def _albero(vista):
+    classi = sorted(_classi(vista), key=lambda c: (c.section.name, c.year_number))
+    plessi = Site.objects.filter(organization=vista.organization).order_by("name")
+    rami = []
+    for p in plessi:
+        sue = [c for c in classi if c.section.site_id == p.pk]
+        if sue or vista.role == Role.SCHOOL_ADMIN:
+            rami.append({"plesso": p, "classi": sue})
+    return rami
+
+
+def _attivita(vista):
+    """Ultime operazioni dal registro (eduwisp-audit), non un registro nuovo."""
+    qs = AuditEvent.objects.filter(organization=vista.organization)
+    if vista.role != Role.SCHOOL_ADMIN:
+        qs = qs.filter(actor=vista.user)
+    return qs.order_by("-id")[:10]
+
+
+def _pagina(request, vista, modello, contesto):
+    contesto = {"vista": vista, "albero": _albero(vista), **contesto}
+    if request.headers.get("X-Frammento") == "1":
+        return render(request, modello, contesto)
+    contesto["attivita"] = _attivita(vista)
+    return render(request, "eduwisp_portal/albero/base.html", contesto | {"modello": modello})
+
+
+def _dispositivi(classi):
+    limite = timezone.now() - timedelta(hours=ORE_SENZA_CONTATTO)
+    righe = (
+        DeviceAssignment.objects.filter(school_class__in=classi, ended_at__isnull=True)
+        .select_related("device", "student", "school_class", "school_class__section")
+        .order_by(
+            "school_class__section__name", "school_class__year_number", "device__display_name"
+        )
+    )
+    return [
+        {
+            "a": a,
+            "senza_contatto": a.device.last_seen_at is None or a.device.last_seen_at < limite,
+        }
+        for a in righe
+    ]
+
+
+@login_required
+def istituto(request, scheda="riepilogo"):
+    vista = _vista(request)
+    if scheda not in dict(SCHEDE_ISTITUTO):
+        raise Http404
+    classi = _classi(vista)
+    contesto = {"oggetto": "istituto", "scheda": scheda, "schede": SCHEDE_ISTITUTO}
+    if scheda == "riepilogo":
+        righe = _riepilogo_classi(
+            classi.order_by("section__site__name", "section__name", "year_number")
+        )
+        contesto |= {"righe": righe, "totali": _totali(righe)}
+    else:
+        contesto["dispositivi"] = _dispositivi(classi)
+    return _pagina(request, vista, "eduwisp_portal/albero/_istituto.html", contesto)
+
+
+@login_required
+def plesso(request, pk, scheda="riepilogo"):
+    vista = _vista(request)
+    if scheda not in dict(SCHEDE_ISTITUTO):
+        raise Http404
+    p = Site.objects.filter(organization=vista.organization, pk=pk).first()
+    if p is None:
+        _fuori_ambito(vista, f"plesso {pk}")
+    classi = _classi(vista).filter(section__site=p)
+    if vista.role != Role.SCHOOL_ADMIN and not classi.exists():
+        _fuori_ambito(vista, f"plesso {pk}")
+    contesto = {"oggetto": "plesso", "plesso": p, "scheda": scheda, "schede": SCHEDE_ISTITUTO}
+    if scheda == "riepilogo":
+        righe = _riepilogo_classi(
+            classi.order_by("section__site__name", "section__name", "year_number")
+        )
+        contesto |= {"righe": righe, "totali": _totali(righe)}
+    else:
+        contesto["dispositivi"] = _dispositivi(classi)
+    return _pagina(request, vista, "eduwisp_portal/albero/_istituto.html", contesto)
+
+
+@login_required
+def classe(request, pk, scheda="studenti"):
+    vista = _vista(request)
+    if scheda not in dict(SCHEDE_CLASSE):
+        raise Http404
+    c = _classe_consentita(vista, pk)
+    contesto = {"classe": c, "scheda": scheda, "schede": SCHEDE_CLASSE}
+    if scheda == "studenti":
+        contesto["studenti"] = Student.objects.filter(enrollments__school_class=c).order_by(
+            "display_name"
+        )
+    elif scheda == "dispositivi":
+        contesto["dispositivi"] = _dispositivi([c])
+    else:
+        contesto |= {
+            "app_consentite": allowed_apps_for_class(c),
+            "obbligatorie": obbligatorie_della_classe(c),
+            "sblocchi": active_unlocks(c),
+            "app_sbloccabili": unlockable_apps(c).order_by("name")
+            if vista.role == Role.TEACHER
+            else [],
+            "durate": DURATE_MINUTI,
+        }
+    return _pagina(request, vista, "eduwisp_portal/albero/_classe.html", contesto)

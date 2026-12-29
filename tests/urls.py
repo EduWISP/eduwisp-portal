@@ -5,5 +5,6 @@ from eduwisp_users.admin_sites import school_admin
 
 urlpatterns = [
     path("school/", school_admin.urls),
+    path("", include("eduwisp_users.urls")),
     path("", include("eduwisp_portal.urls")),
 ]

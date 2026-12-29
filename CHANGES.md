@@ -2,6 +2,8 @@
 
 ## Non rilasciato / Unreleased
 
+- Scuola con l'interfaccia ad albero (ADR-0044, passo 3) in `/scuola/`: istituto → plessi → classi, schede Riepilogo e Dispositivi (istituto e plesso), Studenti, Dispositivi e App (classe, con sblocco per la lezione), attività recenti dal registro. Stessi permessi del portale: il dirigente vede tutto, il docente solo le sue classi. Accanto al portale classico. / *School tree interface.*
+
 - «Segnala alla scuola» per i genitori (ADR-0043): dalla pagina della famiglia, bullismo o comportamento di un docente della classe, con l'elenco «Le tue segnalazioni» e il loro stato. Compare solo se è installato eduwisp-wellbeing.
 
 - Link «Sicurezza» nella barra in alto, verso la pagina della verifica in due passaggi del modulo base (ADR-0025). / *"Security" link to the two-step verification page.*

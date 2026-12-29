@@ -25,6 +25,22 @@
 </table>
 {% elif scheda == "dispositivi" %}
 {% include "eduwisp_portal/albero/_dispositivi.html" %}
+{% elif scheda == "sos" %}
+<p class="nota">Gli SOS non si cancellano: chiusi, restano archiviati con l'esito e la firma di chi li ha chiusi. Le azioni (sto andando, chiusura) si fanno dall'app Scuola, firmate dal telefono.</p>
+<table>
+  <thead><tr><th>Quando</th><th>Studente</th><th>Dove</th><th>Stato</th><th>Esito</th><th>Firma</th></tr></thead>
+  <tbody>
+  {% for x in sos %}{% with a=x.s %}
+    <tr><td>{{ a.created_at|date:"j M Y H:i" }}</td><td>{{ a.student.display_name }}</td>
+      <td>{% if a.zone %}{{ a.zone.name }}{% elif a.plan %}{{ a.plan.site.name }} · {{ a.plan.name }}{% else %}posizione sconosciuta{% endif %}</td>
+      <td>{% if a.status == "attivo" %}<span class="stato rosso">Attivo</span>{% elif a.status == "in_arrivo" %}<span class="stato arancio">Qualcuno sta andando</span>{% else %}<span class="stato verde">Chiuso</span>{% endif %}</td>
+      <td>{% if a.outcome_kind %}{{ a.get_outcome_kind_display|capfirst }}{% if a.closed_by %} · {{ a.closed_by.get_full_name|default:a.closed_by.username }}{% endif %}{% else %}—{% endif %}</td>
+      <td>{% if a.seal %}{% if x.firma_valida %}<span class="stato verde">Valida</span>{% else %}<span class="stato rosso">Non valida</span>{% endif %}{% else %}—{% endif %}</td></tr>
+  {% endwith %}{% empty %}
+    <tr><td colspan="6">Nessun SOS.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
 {% elif scheda == "planimetrie" %}
 {% for p in planimetrie %}
 <h2>{{ p.pianta.name }} <span class="nota">piano {{ p.pianta.floor }}</span></h2>

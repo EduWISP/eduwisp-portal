@@ -67,3 +67,18 @@ def test_richieste_e_planimetrie(client, scuola):
     # Il docente vede le piante del suo plesso, non quelle di un plesso senza sue classi.
     client.force_login(scuola["docente"])
     assert client.get(f"/scuola/plesso/{sede.pk}/planimetrie/").status_code == 200
+
+
+@pytest.mark.django_db
+def test_sos_nella_scuola_ad_albero(client, scuola):
+    from eduwisp_audit.models import Action, AuditEvent
+    from eduwisp_wellbeing import sos
+
+    sos.lancia(scuola["figlio"], [])
+    client.force_login(scuola["preside"])
+    html = client.get("/scuola/sos/").content.decode()
+    assert "Rossi Anna" in html and "Attivo" in html
+    assert AuditEvent.objects.filter(action=Action.SOS_VIEW).exists()
+    # Il genitore non entra nella scuola ad albero.
+    client.force_login(scuola["genitore"])
+    assert client.get("/scuola/sos/").status_code == 404

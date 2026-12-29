@@ -2,6 +2,8 @@
 
 ## Non rilasciato / Unreleased
 
+- Scuola ad albero: scheda «SOS» dell'istituto con tutti gli SOS, anche archiviati, esito, chi li ha chiusi e controllo della firma; l'apertura dell'elenco resta registrata. / *Tree: SOS tab.*
+
 - Scuola ad albero: scheda «Richieste di app» dell'istituto e scheda «Planimetrie» del plesso, con zone e beacon. / *Tree: app requests and floor plans tabs.*
 
 - Scuola con l'interfaccia ad albero (ADR-0044, passo 3) in `/scuola/`: istituto → plessi → classi, schede Riepilogo e Dispositivi (istituto e plesso), Studenti, Dispositivi e App (classe, con sblocco per la lezione), attività recenti dal registro. Stessi permessi del portale: il dirigente vede tutto, il docente solo le sue classi. Accanto al portale classico. / *School tree interface.*

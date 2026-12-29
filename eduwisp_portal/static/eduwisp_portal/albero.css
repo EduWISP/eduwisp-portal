@@ -68,3 +68,9 @@ button:focus { outline: 3px solid #f2b400; outline-offset: 2px; }
 .modulo input[type=number], .modulo input[type=time] { font: inherit; padding: .35rem .5rem; border: 1px solid #8a949c; border-radius: 6px; }
 .modulo input:focus { outline: 3px solid #f2b400; outline-offset: 1px; }
 .modulo label { margin-right: .4rem; }
+.lungo label { display: block; margin: 0 0 .8rem; }
+.lungo textarea, .lungo select, .lungo input[type=text], .lungo input:not([type]) { display: block; width: 100%; max-width: 40rem; font: inherit; padding: .35rem .5rem; border: 1px solid #8a949c; border-radius: 6px; margin-top: .2rem; }
+.lungo button { margin-right: .5rem; }
+.nascosto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.testata .cerca input { font: inherit; padding: .3rem .6rem; border-radius: 6px; border: 0; min-width: 16rem; }
+.testata select { font: inherit; padding: .2rem .4rem; border-radius: 6px; border: 0; }

@@ -8,23 +8,19 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.db.models import Case, Count, Q, When
+from django.db.models import Count, Q
 from django.http import Http404
 from django.shortcuts import redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
-from eduwisp_apps.models import AppRule, RequestStatus, TemporaryUnlock
+from eduwisp_apps.models import AppRule, TemporaryUnlock
 from eduwisp_apps.requests import (
     add_opinion,
-    can_decide,
-    can_give_opinion,
     decide,
     visible_requests,
 )
 from eduwisp_apps.unlocks import (
     DURATE_MINUTI,
-    active_unlocks,
-    allowed_apps_for_class,
     end_unlock,
     unlock,
     unlockable_apps,
@@ -37,7 +33,6 @@ from eduwisp_school.models import (
     SchoolClass,
     Student,
     StudentEnrollment,
-    TeachingAssignment,
 )
 from eduwisp_school.queries import classes_for_teacher, linked_students, students_for_guardian
 from eduwisp_users.models import Membership, Organization, Role
@@ -120,7 +115,7 @@ def home(request):
         return redirect("eduwisp_portal:amministrazione")
     if vista.role not in RUOLI:
         return render(request, "eduwisp_portal/nessun_ruolo.html")
-    return redirect(RUOLI[vista.role][1])
+    return redirect("eduwisp_portal:scuola")
 
 
 @login_required
@@ -232,38 +227,22 @@ def vedi_come_esci(request):
 
 @login_required
 def preside(request):
-    vista = _vista_con_ruolo(request, Role.SCHOOL_ADMIN)
-    classi = SchoolClass.objects.filter(
-        organization=vista.organization, school_year__is_current=True
-    ).order_by("section__name", "year_number")
-    righe = _riepilogo_classi(classi)
-    docenti = Membership.objects.filter(organization=vista.organization, role=Role.TEACHER)
-    return render(
-        request,
-        "eduwisp_portal/preside.html",
-        {"righe": righe, "totali": _totali(righe), "docenti": docenti.count()},
-    )
+    _vista_con_ruolo(request, Role.SCHOOL_ADMIN)
+    return redirect("eduwisp_portal:scuola")
 
 
 @login_required
 def docente(request):
-    vista = _vista_con_ruolo(request, Role.TEACHER)
-    classi = classes_for_teacher(vista.user).filter(organization=vista.organization)
-    incarichi = (
-        TeachingAssignment.objects.filter(
-            teacher=vista.user,
-            organization=vista.organization,
-            school_year__is_current=True,
-        )
-        .select_related("section", "school_class")
-        .order_by("section__name", "school_class__year_number")
-    )
-    righe = _riepilogo_classi(classi.order_by("section__name", "year_number"))
-    return render(
-        request,
-        "eduwisp_portal/docente.html",
-        {"righe": righe, "totali": _totali(righe), "incarichi": incarichi},
-    )
+    _vista_con_ruolo(request, Role.TEACHER)
+    return redirect("eduwisp_portal:scuola")
+
+
+def torna_albero(request, predefinito):
+    """Dopo un'azione si torna alla pagina di partenza, solo se è la scuola ad albero."""
+    torna = request.POST.get("torna", "")
+    if torna.startswith("/scuola/") and "//" not in torna and "\\" not in torna:
+        return redirect(torna)
+    return predefinito
 
 
 def _torna(request, c):
@@ -271,7 +250,7 @@ def _torna(request, c):
     torna = request.POST.get("torna", "")
     if torna.startswith(f"/scuola/classe/{c.pk}/") and "//" not in torna:
         return redirect(torna)
-    return redirect("eduwisp_portal:classe", pk=c.pk)
+    return redirect("eduwisp_portal:scuola_classe_scheda", pk=c.pk, scheda="app")
 
 
 def obbligatorie_della_classe(c):
@@ -303,32 +282,9 @@ def _classe_consentita(vista, pk):
 
 @login_required
 def classe(request, pk):
-    vista = vista_corrente(request)
-    c = _classe_consentita(vista, pk)
-    studenti = Student.objects.filter(enrollments__school_class=c).order_by("display_name")
-    assegnazioni = (
-        DeviceAssignment.objects.filter(school_class=c, ended_at__isnull=True)
-        .select_related("device", "student")
-        .order_by("device__display_name")
-    )
-    personali = {a.student_id: a.device for a in assegnazioni if a.student_id}
-    return render(
-        request,
-        "eduwisp_portal/classe.html",
-        {
-            "classe": c,
-            "studenti": [(s, personali.get(s.pk)) for s in studenti],
-            "condivisi": [a.device for a in assegnazioni if not a.student_id],
-            "limite": timezone.now() - timedelta(hours=ORE_SENZA_CONTATTO),
-            "app_consentite": allowed_apps_for_class(c),
-            "obbligatorie": obbligatorie_della_classe(c),
-            "sblocchi": active_unlocks(c),
-            "app_sbloccabili": unlockable_apps(c).order_by("name")
-            if vista.role == Role.TEACHER
-            else [],
-            "durate": DURATE_MINUTI,
-        },
-    )
+    """Indirizzo di prima: la classe ora sta nella scuola ad albero (ADR-0044, passo 5)."""
+    _classe_consentita(vista_corrente(request), pk)
+    return redirect("eduwisp_portal:scuola_classe", pk=pk)
 
 
 @login_required
@@ -370,11 +326,8 @@ def termina_sblocco(request, pk):
     return _torna(request, c)
 
 
-@login_required
-def famiglia(request):
-    vista = _vista_con_ruolo(request, Role.GUARDIAN)
-    from . import segnalazioni  # import qui: segnalazioni usa le funzioni di questo modulo
-
+def figli_della_famiglia(vista):
+    """Schede dei figli visibili e maggiorenni senza consenso (solo il nome, ADR-0018)."""
     figli = students_for_guardian(vista.user).filter(organization=vista.organization)
     schede = []
     for figlio in figli.order_by("display_name"):
@@ -404,17 +357,13 @@ def famiglia(request):
         for s in linked_students(vista.user).filter(organization=vista.organization)
         if s.pk not in visibili
     ]
-    return render(
-        request,
-        "eduwisp_portal/famiglia.html",
-        {
-            "schede": schede,
-            "maggiorenni": maggiorenni,
-            "limite": timezone.now() - timedelta(hours=ORE_SENZA_CONTATTO),
-            "segnalazioni_attive": segnalazioni.attivo() and not vista.vedi_come,
-            "segnalazioni": segnalazioni.segnalazioni_del_genitore(vista),
-        },
-    )
+    return schede, maggiorenni
+
+
+@login_required
+def famiglia(request):
+    _vista_con_ruolo(request, Role.GUARDIAN)
+    return redirect("eduwisp_portal:scuola")
 
 
 # Richieste di app (ADR-0021) --------------------------------------------------------------
@@ -429,10 +378,10 @@ def _richieste(vista):
 @login_required
 def richieste(request):
     vista = vista_corrente(request)
-    elenco = _richieste(vista).order_by(
-        Case(When(status=RequestStatus.IN_ATTESA, then=0), default=1), "-created_at"
-    )
-    return render(request, "eduwisp_portal/richieste.html", {"richieste": elenco[:200]})
+    _richieste(vista)
+    if vista.role == Role.GUARDIAN:
+        return redirect("eduwisp_portal:scuola")
+    return redirect("eduwisp_portal:scuola_scheda", scheda="richieste")
 
 
 @login_required
@@ -457,13 +406,5 @@ def richiesta(request, pk):
             messages.error(request, " ".join(e.messages))
         except PermissionDenied as e:
             messages.error(request, str(e) or "Operazione non consentita.")
-        return redirect("eduwisp_portal:richiesta", pk=r.pk)
-    return render(
-        request,
-        "eduwisp_portal/richiesta.html",
-        {
-            "r": r,
-            "puo_decidere": vista.role == Role.TEACHER and can_decide(vista.user, r),
-            "puo_dare_parere": vista.role == Role.GUARDIAN and can_give_opinion(vista.user, r),
-        },
-    )
+        return torna_albero(request, redirect("eduwisp_portal:scuola_richiesta", pk=r.pk))
+    return redirect("eduwisp_portal:scuola_richiesta", pk=r.pk)
